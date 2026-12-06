@@ -5,15 +5,21 @@
 import { z } from "zod";
 
 import { intervalsRequest, resolveAthleteId } from "../client.js";
-import { errorResult, toToolResult } from "../types.js";
+import { errorResult, jsonResult, toToolResult } from "../types.js";
+import { addDays } from "../utils/date.js";
 import { validateWorkoutDsl } from "../utils/dsl.js";
 import { generateWeeklyPlan } from "../utils/plan.js";
+import {
+  athleteIdSchema,
+  boundedJsonObjectSchema,
+  calendarDateSchema,
+  safeResourceIdSchema,
+  timeHHMMSchema,
+} from "../utils/schemas.js";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-function addDays(base: Date, days: number): string {
-  return new Date(base.getTime() + days * 86400_000).toISOString().slice(0, 10);
-}
+const EVENT_CATEGORIES = ["WORKOUT", "RACE_A", "RACE_B", "RACE_C", "NOTE"] as const;
 
 export function registerEventTools(server: McpServer): void {
   server.registerTool(
@@ -21,24 +27,27 @@ export function registerEventTools(server: McpServer): void {
     {
       title: "Get Events",
       description: "Ambil daftar event kalender (planned workout, race, note) dalam rentang tanggal.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        startDate: z.string().optional().describe("Tanggal mulai YYYY-MM-DD. Default hari ini."),
-        endDate: z.string().optional().describe("Tanggal akhir YYYY-MM-DD. Default 30 hari ke depan."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
+        startDate: calendarDateSchema.optional().describe("Tanggal mulai YYYY-MM-DD. Default hari ini."),
+        endDate: calendarDateSchema
+          .optional()
+          .describe("Tanggal akhir YYYY-MM-DD. Default 30 hari ke depan."),
       },
     },
-    async ({ athleteId, startDate, endDate, apiKey }) => {
+    async ({ athleteId, startDate, endDate }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const today = new Date();
-      const oldest = startDate ?? addDays(today, 0);
-      const newest = endDate ?? addDays(today, 30);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const oldest = startDate ?? todayStr;
+      const newest = endDate ?? addDays(todayStr, 30);
 
-      const result = await intervalsRequest(`/athlete/${id}/events`, {
+      const result = await intervalsRequest(`/athlete/${encodeURIComponent(id)}/events`, {
         params: { oldest, newest },
-        apiKey,
       });
       return toToolResult(result);
     },
@@ -49,17 +58,21 @@ export function registerEventTools(server: McpServer): void {
     {
       title: "Get Event By ID",
       description: "Ambil detail satu event kalender berdasarkan event ID.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        eventId: z.string().describe("Event ID Intervals.icu."),
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+        eventId: safeResourceIdSchema.describe("Event ID Intervals.icu."),
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
       },
     },
-    async ({ eventId, athleteId, apiKey }) => {
+    async ({ eventId, athleteId }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const result = await intervalsRequest(`/athlete/${id}/events/${eventId}`, { apiKey });
+      const result = await intervalsRequest(
+        `/athlete/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,
+      );
       return toToolResult(result);
     },
   );
@@ -69,20 +82,22 @@ export function registerEventTools(server: McpServer): void {
     {
       title: "Delete Event",
       description: "Hapus satu event kalender berdasarkan event ID.",
+      annotations: { destructiveHint: true },
       inputSchema: {
-        eventId: z.string().describe("Event ID Intervals.icu."),
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+        eventId: safeResourceIdSchema.describe("Event ID Intervals.icu."),
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
       },
     },
-    async ({ eventId, athleteId, apiKey }) => {
+    async ({ eventId, athleteId }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const result = await intervalsRequest(`/athlete/${id}/events/${eventId}`, {
-        method: "DELETE",
-        apiKey,
-      });
+      const result = await intervalsRequest(
+        `/athlete/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,
+        { method: "DELETE" },
+      );
       return toToolResult(result);
     },
   );
@@ -92,34 +107,37 @@ export function registerEventTools(server: McpServer): void {
     {
       title: "Add or Update Planned Workout",
       description:
-        "Buat atau update planned workout (event kalender kategori WORKOUT, RACE_A, dll) di Intervals.icu. Kirim event_id untuk update, kosongkan untuk membuat baru. workoutDoc opsional untuk mendefinisikan struktur steps (warmup/interval/cooldown, target power/hr/pace, dll — ikuti format workout builder Intervals.icu).",
+        "Buat atau update planned workout (event kalender kategori WORKOUT, RACE_A, dll) di Intervals.icu. Kirim eventId untuk update, kosongkan untuk membuat baru.",
+      annotations: { readOnlyHint: false },
       inputSchema: {
-        name: z.string().describe("Nama workout."),
-        workoutType: z.string().describe("Tipe workout, contoh: Ride, Run, Swim, Walk, Row."),
+        name: z.string().trim().min(1).max(200).describe("Nama workout."),
+        workoutType: z.string().trim().min(1).max(200).describe("Tipe workout, contoh: Ride, Run, Swim, Walk, Row."),
         category: z
-          .string()
+          .enum(EVENT_CATEGORIES)
           .optional()
           .describe("Kategori event (WORKOUT, RACE_A, RACE_B, RACE_C, NOTE). Default 'WORKOUT'."),
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        eventId: z.string().optional().describe("Event ID untuk update. Kosongkan untuk membuat event baru."),
-        startDate: z.string().optional().describe("Tanggal workout, format YYYY-MM-DD. Default hari ini."),
-        startTime: z
-          .string()
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
+        eventId: safeResourceIdSchema
+          .optional()
+          .describe("Event ID untuk update. Kosongkan untuk membuat event baru."),
+        startDate: calendarDateSchema.optional().describe("Tanggal workout, format YYYY-MM-DD. Default hari ini."),
+        startTime: timeHHMMSchema
           .optional()
           .describe("Waktu pelaksanaan, format HH:MM (contoh: '04:45'). Default '00:00'."),
-        movingTime: z.number().int().positive().optional().describe("Perkiraan moving time dalam detik."),
-        distance: z.number().positive().optional().describe("Perkiraan jarak dalam meter."),
-        workoutDoc: z
-          .record(z.string(), z.unknown())
+        movingTime: z.number().int().positive().max(86_400).optional().describe("Perkiraan moving time dalam detik."),
+        distance: z.number().positive().max(500_000).optional().describe("Perkiraan jarak dalam meter."),
+        workoutDoc: boundedJsonObjectSchema()
           .optional()
           .describe(
-            "Struktur workout Intervals.icu, contoh: { description, steps: [{ power: { value: 80, units: '%ftp' }, duration: 900, warmup: true }, ...] }.",
+            "Struktur workout Intervals.icu (dibatasi ukuran & kedalaman objek).",
           ),
         description: z
           .string()
+          .max(10_000)
           .optional()
           .describe("Teks deskripsi atau Teks DSL workout Intervals.icu."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
       },
     },
     async ({
@@ -134,10 +152,9 @@ export function registerEventTools(server: McpServer): void {
       distance,
       workoutDoc,
       description,
-      apiKey,
     }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
       const date = startDate ?? new Date().toISOString().slice(0, 10);
       const timeStr = startTime ?? "00:00";
@@ -152,11 +169,13 @@ export function registerEventTools(server: McpServer): void {
       if (workoutDoc !== undefined) body.workout_doc = workoutDoc;
       if (description !== undefined) body.description = description;
 
-      const path = eventId ? `/athlete/${id}/events/${eventId}` : `/athlete/${id}/events`;
+      const encodedAthleteId = encodeURIComponent(id);
+      const path = eventId
+        ? `/athlete/${encodedAthleteId}/events/${encodeURIComponent(eventId)}`
+        : `/athlete/${encodedAthleteId}/events`;
       const result = await intervalsRequest(path, {
         method: eventId ? "PUT" : "POST",
         body,
-        apiKey,
       });
       return toToolResult(result);
     },
@@ -167,19 +186,28 @@ export function registerEventTools(server: McpServer): void {
     {
       title: "Add or Update Note",
       description: "Buat atau update catatan teks biasa (kategori NOTE) di kalender Intervals.icu.",
+      annotations: { readOnlyHint: false },
       inputSchema: {
-        name: z.string().describe("Judul catatan."),
-        description: z.string().describe("Isi catatan (plain text)."),
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        eventId: z.string().optional().describe("Event ID untuk update. Kosongkan untuk membuat catatan baru."),
-        startDate: z.string().optional().describe("Tanggal catatan, format YYYY-MM-DD. Default hari ini."),
-        color: z.string().optional().describe("Warna catatan, contoh: green, orange, red, blue. Default green."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+        name: z.string().trim().min(1).max(200).describe("Judul catatan."),
+        description: z.string().max(10_000).describe("Isi catatan (plain text)."),
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
+        eventId: safeResourceIdSchema
+          .optional()
+          .describe("Event ID untuk update. Kosongkan untuk membuat catatan baru."),
+        startDate: calendarDateSchema.optional().describe("Tanggal catatan, format YYYY-MM-DD. Default hari ini."),
+        color: z
+          .string()
+          .trim()
+          .max(32)
+          .optional()
+          .describe("Warna catatan, contoh: green, orange, red, blue. Default green."),
       },
     },
-    async ({ name, description, athleteId, eventId, startDate, color, apiKey }) => {
+    async ({ name, description, athleteId, eventId, startDate, color }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
       const date = startDate ?? new Date().toISOString().slice(0, 10);
       const body = {
@@ -190,11 +218,13 @@ export function registerEventTools(server: McpServer): void {
         color: color ?? "green",
       };
 
-      const path = eventId ? `/athlete/${id}/events/${eventId}` : `/athlete/${id}/events`;
+      const encodedAthleteId = encodeURIComponent(id);
+      const path = eventId
+        ? `/athlete/${encodedAthleteId}/events/${encodeURIComponent(eventId)}`
+        : `/athlete/${encodedAthleteId}/events`;
       const result = await intervalsRequest(path, {
         method: eventId ? "PUT" : "POST",
         body,
-        apiKey,
       });
       return toToolResult(result);
     },
@@ -206,21 +236,22 @@ export function registerEventTools(server: McpServer): void {
       title: "Get Workout Library",
       description:
         "Ambil daftar planned workout (template latihan) dari kalender Intervals.icu. Gunakan untuk melihat workout yang tersedia sebelum menjadwalkannya.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z
-          .string()
+        athleteId: athleteIdSchema
           .optional()
           .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        startDate: z
-          .string()
+        startDate: calendarDateSchema
           .optional()
-          .describe("Tanggal mulai pencarian, format YYYY-MM-DD. Default 1 tahun lalu."),
-        endDate: z
-          .string()
+          .describe("Tanggal mulai pencarian, format YYYY-MM-DD. Default 365 hari lalu."),
+        endDate: calendarDateSchema
           .optional()
-          .describe("Tanggal akhir pencarian, format YYYY-MM-DD. Default 1 tahun ke depan."),
+          .describe("Tanggal akhir pencarian, format YYYY-MM-DD. Default 365 hari ke depan."),
         sport: z
           .string()
+          .trim()
+          .min(1)
+          .max(50)
           .optional()
           .describe("Filter berdasarkan sport, contoh: 'Run', 'Ride', 'Swim'."),
         resolve: z
@@ -229,23 +260,17 @@ export function registerEventTools(server: McpServer): void {
           .describe(
             "Jika true, hitung target spesifik (Watt/BPM/Pace) berdasarkan setting atlet saat ini. Default false.",
           ),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
       },
     },
-    async ({ athleteId, startDate, endDate, sport, resolve, apiKey }) => {
+    async ({ athleteId, startDate, endDate, sport, resolve }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const today = new Date();
-      const oneYearAgo = new Date(today);
-      oneYearAgo.setFullYear(today.getFullYear() - 1);
-      const oneYearAhead = new Date(today);
-      oneYearAhead.setFullYear(today.getFullYear() + 1);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const oldest = startDate ?? addDays(todayStr, -365);
+      const newest = endDate ?? addDays(todayStr, 365);
 
-      const oldest = startDate ?? oneYearAgo.toISOString().slice(0, 10);
-      const newest = endDate ?? oneYearAhead.toISOString().slice(0, 10);
-
-      const result = await intervalsRequest(`/athlete/${id}/events`, {
+      const result = await intervalsRequest(`/athlete/${encodeURIComponent(id)}/events`, {
         params: {
           oldest,
           newest,
@@ -253,7 +278,6 @@ export function registerEventTools(server: McpServer): void {
           ...(sport ? { type: sport } : {}),
           ...(resolve ? { resolve: true } : {}),
         },
-        apiKey,
       });
       return toToolResult(result);
     },
@@ -265,27 +289,26 @@ export function registerEventTools(server: McpServer): void {
       title: "Get Workout by ID",
       description:
         "Ambil detail satu planned workout berdasarkan event ID. Mendukung resolve=true untuk mendapatkan target spesifik (Watt/BPM/Pace) sesuai profil atlet.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z
-          .string()
+        athleteId: athleteIdSchema
           .optional()
           .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        eventId: z.string().min(1).describe("ID event/workout di kalender Intervals.icu."),
+        eventId: safeResourceIdSchema.describe("ID event/workout di kalender Intervals.icu."),
         resolve: z
           .boolean()
           .optional()
           .describe("Jika true, hitung target spesifik berdasarkan setting atlet. Default false."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
       },
     },
-    async ({ athleteId, eventId, resolve, apiKey }) => {
+    async ({ athleteId, eventId, resolve }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const result = await intervalsRequest(`/athlete/${id}/events/${eventId}`, {
-        params: resolve ? { resolve: true } : undefined,
-        apiKey,
-      });
+      const result = await intervalsRequest(
+        `/athlete/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,
+        { params: resolve ? { resolve: true } : undefined },
+      );
       return toToolResult(result);
     },
   );
@@ -296,29 +319,41 @@ export function registerEventTools(server: McpServer): void {
       title: "Create Structured Running Workout",
       description:
         "Jadwalkan planned workout berstruktur di kalender Intervals.icu atlet menggunakan format Teks DSL Intervals.icu (contoh: '- 12m 70-80% power, 70-80% pace'). System akan otomatis menghitung durasi, jarak, dan load.",
+      annotations: { readOnlyHint: false },
       inputSchema: {
-        name: z.string().describe("Judul workout, contoh: 'Mixed Intervals' atau 'Threshold Tempo Run'."),
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(200)
+          .describe("Judul workout, contoh: 'Mixed Intervals' atau 'Threshold Tempo Run'."),
         description: z
           .string()
+          .min(1)
+          .max(10_000)
           .describe(
             "Teks DSL Workout Intervals.icu. Setiap baris langkah diawali '- ' diikuti durasi dan target power/pace/HR.",
           ),
-        startDate: z.string().describe("Tanggal pelaksanaan, format YYYY-MM-DD. Contoh: '2026-08-04'."),
-        startTime: z
-          .string()
+        startDate: calendarDateSchema
+          .describe("Tanggal pelaksanaan, format YYYY-MM-DD. Contoh: '2026-08-04'."),
+        startTime: timeHHMMSchema
           .optional()
           .describe("Waktu pelaksanaan, format HH:MM. Default '06:00'. Contoh: '05:00'."),
         workoutType: z
           .string()
+          .trim()
+          .min(1)
+          .max(50)
           .optional()
           .describe("Tipe olahraga, contoh: 'Run', 'Ride', 'Swim'. Default 'Run'."),
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
       },
     },
-    async ({ name, description, startDate, startTime, workoutType, athleteId, apiKey }) => {
+    async ({ name, description, startDate, startTime, workoutType, athleteId }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
       try {
         const validatedDsl = validateWorkoutDsl(description);
@@ -333,10 +368,9 @@ export function registerEventTools(server: McpServer): void {
           start_date_local,
         };
 
-        const result = await intervalsRequest(`/athlete/${id}/events`, {
+        const result = await intervalsRequest(`/athlete/${encodeURIComponent(id)}/events`, {
           method: "POST",
           body,
-          apiKey,
         });
         return toToolResult(result);
       } catch (err) {
@@ -350,10 +384,10 @@ export function registerEventTools(server: McpServer): void {
     {
       title: "Generate Norwegian Singles Weekly Plan",
       description:
-        "Hasilkan rencana latihan 1 pekan penuh (Senin s.d. Minggu) berbasis Norwegian Singles Training Method. Menghasilkan susunan 7 sesi berstruktur (pola E-Q-E-Q-E-Q-LR) lengkap dengan tanggal, jam, durasi, dan Teks DSL resmi Intervals.icu yang siap ditinjau dan diterbitkan ke kalender.",
+        "Hasilkan rencana latihan 1 pekan penuh (Senin s.d. Minggu) berbasis Norwegian Singles Training Method. Menghasilkan susunan 7 sesi berstruktur lengkap dengan tanggal, jam, durasi, dan Teks DSL resmi Intervals.icu.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        startDateMonday: z
-          .string()
+        startDateMonday: calendarDateSchema
           .describe("Tanggal hari Senin untuk minggu yang direncanakan, format YYYY-MM-DD. Contoh: '2026-09-21'."),
         targetHours: z
           .number()
@@ -377,14 +411,13 @@ export function registerEventTools(server: McpServer): void {
           .describe("Variasi menu Sub-T untuk Quality 2 (Jumat). Default 'medium_6m' (5x6m)."),
         fastingDays: z
           .array(z.enum(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]))
+          .max(7)
           .optional()
           .describe("Daftar hari puasa sunnah untuk penyesuaian jam lari sore 16:45 (default: ['Monday', 'Thursday'])."),
-        defaultMorningTime: z
-          .string()
+        defaultMorningTime: timeHHMMSchema
           .optional()
           .describe("Jam pelaksanaan lari pagi (format HH:MM, default '05:30')."),
-        fastingAfternoonTime: z
-          .string()
+        fastingAfternoonTime: timeHHMMSchema
           .optional()
           .describe("Jam pelaksanaan lari ngabuburit sore (format HH:MM, default '16:45')."),
         longRunMinutes: z
@@ -420,7 +453,7 @@ export function registerEventTools(server: McpServer): void {
           fastingAfternoonTime,
           longRunMinutes,
         });
-        return toToolResult(plan);
+        return jsonResult(plan);
       } catch (err) {
         return errorResult(err instanceof Error ? err.message : String(err));
       }

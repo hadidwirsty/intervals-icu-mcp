@@ -5,43 +5,41 @@
 
 import { z } from "zod";
 
-import { errorResult } from "../types.js";
+import { errorResult, jsonResult } from "../types.js";
 import { calculateNsaMatrix } from "../utils/nsa.js";
-import { calculatePaceZones, calculateVdot } from "../utils/vdot.js";
+import {
+  calculatePaceZones,
+  calculateVdot,
+  vdotFromThresholdPace,
+} from "../utils/vdot.js";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+
+const RACE_TIME_MMSS_REGEX = /^\d+:[0-5]\d$/;
+const RACE_TIME_HHMMSS_REGEX = /^\d+:[0-5]\d:[0-5]\d$/;
 
 /**
  * Mengkonversi string waktu race ke total detik.
- * Menerima format "MM:SS" atau "HH:MM:SS".
- * @throws {Error} jika format tidak valid.
+ * Menerima format ketat "MM:SS" atau "HH:MM:SS" tanpa whitespace, nilai negatif, atau detik >= 60.
+ * @throws {Error} jika format tidak valid atau total detik <= 0.
  */
 export function parseRaceTime(timeStr: string): number {
-  if (!timeStr || !timeStr.includes(":")) {
-    throw new Error(`Format waktu tidak valid: "${timeStr}". Gunakan "MM:SS" atau "HH:MM:SS".`);
+  const safePreview = timeStr.slice(0, 32);
+  if (!timeStr || (!RACE_TIME_MMSS_REGEX.test(timeStr) && !RACE_TIME_HHMMSS_REGEX.test(timeStr))) {
+    throw new Error(`Format waktu tidak valid: "${safePreview}". Gunakan "MM:SS" atau "HH:MM:SS".`);
   }
 
   const parts = timeStr.split(":").map(Number);
-  if (parts.some(isNaN)) {
-    throw new Error(`Format waktu mengandung karakter non-numerik: "${timeStr}".`);
+  const totalSeconds =
+    parts.length === 2
+      ? parts[0]! * 60 + parts[1]!
+      : parts[0]! * 3600 + parts[1]! * 60 + parts[2]!;
+
+  if (totalSeconds <= 0) {
+    throw new Error(`Waktu race harus lebih dari 0 detik: "${safePreview}".`);
   }
 
-  if (parts.length === 2) {
-    const [minutes = 0, seconds = 0] = parts;
-    return minutes * 60 + seconds;
-  }
-
-  if (parts.length === 3) {
-    const [hours = 0, minutes = 0, seconds = 0] = parts;
-    return hours * 3600 + minutes * 60 + seconds;
-  }
-
-  throw new Error(`Format waktu tidak dikenali: "${timeStr}". Gunakan "MM:SS" atau "HH:MM:SS".`);
-}
-
-function jsonResult(data: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+  return totalSeconds;
 }
 
 export function registerCalculatorTools(server: McpServer): void {
@@ -51,9 +49,12 @@ export function registerCalculatorTools(server: McpServer): void {
       title: "Calculate VDOT",
       description:
         "Hitung skor VDOT (estimasi VO₂max) dari hasil race atau sesi tempo. Formula: Jack Daniels Running Formula. Tidak memerlukan koneksi ke Intervals.icu.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
         raceTime: z
           .string()
+          .trim()
+          .max(32)
           .describe('Waktu race/tempo, format "MM:SS" atau "HH:MM:SS". Contoh: "45:00" untuk 45 menit.'),
         distanceKm: z
           .number()
@@ -106,6 +107,7 @@ export function registerCalculatorTools(server: McpServer): void {
       title: "Calculate Pace Zones",
       description:
         "Hitung zona pace latihan lari (Easy, Marathon, Threshold, Interval, Repetition) berdasarkan skor VDOT atau threshold pace. Tidak memerlukan koneksi ke Intervals.icu.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
         vdot: z
           .number()
@@ -115,6 +117,8 @@ export function registerCalculatorTools(server: McpServer): void {
           .describe("Skor VDOT (30–85). Gunakan tool calculate_vdot untuk mendapatkan nilai ini."),
         thresholdPacePerKm: z
           .string()
+          .trim()
+          .max(32)
           .optional()
           .describe(
             'Pace Threshold Run per kilometer, format "MM:SS". Digunakan sebagai alternatif VDOT. Contoh: "4:30".',
@@ -127,7 +131,7 @@ export function registerCalculatorTools(server: McpServer): void {
 
         if (vdotScore === undefined && thresholdPacePerKm) {
           const thresholdSeconds = parseRaceTime(thresholdPacePerKm);
-          vdotScore = calculateVdot(1000, thresholdSeconds) / 0.88;
+          vdotScore = vdotFromThresholdPace(thresholdSeconds);
           vdotScore = Math.round(vdotScore * 10) / 10;
         }
 
@@ -159,6 +163,7 @@ export function registerCalculatorTools(server: McpServer): void {
       title: "Calculate Norwegian Singles Interval Matrix",
       description:
         "Hitung matriks interval Norwegian Singles (Time-Based) resmi (§2.2): memproyeksikan target Pace (min/km) dan Power (Watt) secara deterministik untuk 6 durasi interval (1m, 3m, 5-6m, 6-8m, 10-12m, 15m) berdasarkan skor VDOT dan Critical Power atlet.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
         vdot: z
           .number()

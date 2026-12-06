@@ -4,15 +4,10 @@
 
 import { z } from "zod";
 
-import { errorResult } from "../types.js";
+import { errorResult, jsonResult } from "../types.js";
 import { analyzeTrainingLoad, calculateDistanceBudget, calculateWeeklyBudget } from "../utils/load.js";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-
-function jsonResult(data: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-}
 
 export function registerLoadTools(server: McpServer): void {
   server.registerTool(
@@ -21,6 +16,7 @@ export function registerLoadTools(server: McpServer): void {
       title: "Analyze Training Load & ACWR",
       description:
         "Analisis fisiologis beban latihan: menghitung ACWR (Acute:Chronic Workload Ratio), mengklasifikasikan Zona TSB (Transition, Fresh, Grey Zone, Optimal, High Risk), serta mengevaluasi risiko Ramp Rate.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
         ctl: z.number().positive().describe("Chronic Training Load / 42d avg daily load."),
         atl: z.number().min(0).describe("Acute Training Load / 7d avg daily load."),
@@ -44,6 +40,7 @@ export function registerLoadTools(server: McpServer): void {
       title: "Calculate Weekly Training Budget",
       description:
         "Hitung budget alokasi durasi latihan mingguan resmi Norwegian Singles Method (5–9 jam/minggu, 20–25% Sub-Threshold, 75–80% Easy, Long Run 75–90m, dan guardrail §6.2) atau mode kalkulasi alternatif.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
         targetHours: z
           .number()

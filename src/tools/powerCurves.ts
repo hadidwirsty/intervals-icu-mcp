@@ -5,12 +5,13 @@
 import { z } from "zod";
 
 import { intervalsRequest, isApiError, resolveAthleteId } from "../client.js";
+import { config } from "../config.js";
 import { errorResult, toToolResult } from "../types.js";
 import { InMemoryCache } from "../utils/cache.js";
+import { athleteIdSchema, calendarDateSchema } from "../utils/schemas.js";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-const DEFAULT_DURATIONS = [5, 15, 30, 60, 120, 300, 600, 1200, 3600];
 const POWER_CURVE_CACHE_TTL_MS = 60 * 60 * 1000; // 60 menit
 const powerCurveCache = new InMemoryCache<unknown>();
 
@@ -21,19 +22,32 @@ export function registerPowerCurveTools(server: McpServer): void {
       title: "Get Athlete Power Curves",
       description:
         "Ambil power curve (best power per durasi, dalam watt) seorang athlete untuk musim ini/lalu, dan/atau rentang tanggal custom.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        activityType: z.string().optional().describe("Tipe aktivitas, contoh: Ride, Run, VirtualRide. Default 'Ride'."),
-        durations: z
-          .array(z.number().int().positive())
+        athleteId: athleteIdSchema
           .optional()
-          .describe("Durasi dalam detik. Default [5,15,30,60,120,300,600,1200,3600]."),
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
+        activityType: z
+          .string()
+          .trim()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("Tipe aktivitas, contoh: Ride, Run, VirtualRide. Default 'Ride'."),
+        durations: z
+          .array(z.number().int().positive().max(86_400))
+          .max(50)
+          .optional()
+          .describe("Durasi dalam detik (maks 50 item)."),
         indoorOutdoor: z.enum(["indoor", "outdoor"]).optional().describe("Filter lokasi aktivitas."),
-        startDate: z.string().optional().describe("Tanggal mulai custom range YYYY-MM-DD (harus dipasangkan dengan endDate)."),
-        endDate: z.string().optional().describe("Tanggal akhir custom range YYYY-MM-DD (harus dipasangkan dengan startDate)."),
+        startDate: calendarDateSchema
+          .optional()
+          .describe("Tanggal mulai custom range YYYY-MM-DD (harus dipasangkan dengan endDate)."),
+        endDate: calendarDateSchema
+          .optional()
+          .describe("Tanggal akhir custom range YYYY-MM-DD (harus dipasangkan dengan startDate)."),
         thisSeason: z.boolean().optional().describe("Sertakan curve musim ini. Default true."),
         lastSeason: z.boolean().optional().describe("Sertakan curve musim lalu. Default true."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
       },
     },
     async ({
@@ -45,10 +59,13 @@ export function registerPowerCurveTools(server: McpServer): void {
       endDate,
       thisSeason,
       lastSeason,
-      apiKey,
     }) => {
+      if (!config.apiKey) {
+        return errorResult("API key tidak tersedia. Set environment variable INTERVALS_API_KEY.");
+      }
+
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
       if ((startDate === undefined) !== (endDate === undefined)) {
         return errorResult("startDate dan endDate harus diisi berdua untuk custom date range.");
@@ -66,11 +83,10 @@ export function registerPowerCurveTools(server: McpServer): void {
       const cacheKey = `power_curve:${id}:${activityType ?? "Ride"}:${curves.join(",")}:${indoorOutdoor ?? "all"}`;
       const cached = powerCurveCache.get(cacheKey);
       if (cached !== undefined) {
-        const payload = cached as unknown;
         if (durations && durations.length > 0) {
-          return toToolResult({ requestedDurations: durations, curves: payload });
+          return toToolResult({ requestedDurations: durations, curves: cached });
         }
-        return toToolResult(payload);
+        return toToolResult(cached);
       }
 
       const params: Record<string, string | number | boolean | string[]> = {
@@ -82,13 +98,14 @@ export function registerPowerCurveTools(server: McpServer): void {
         params.filters = JSON.stringify([{ field_id: "indoor", value: indoorOutdoor, id: 1 }]);
       }
 
-      const result = await intervalsRequest(`/athlete/${id}/power-curves`, { params, apiKey });
+      const result = await intervalsRequest(`/athlete/${encodeURIComponent(id)}/power-curves`, {
+        params,
+      });
 
       if (!isApiError(result)) {
         powerCurveCache.set(cacheKey, result, POWER_CURVE_CACHE_TTL_MS);
       }
 
-      // durations dipakai klien pemanggil untuk menyaring hasil; sertakan sebagai info di response mentah.
       if (durations && durations.length > 0 && !isApiError(result)) {
         return toToolResult({ requestedDurations: durations, curves: result });
       }

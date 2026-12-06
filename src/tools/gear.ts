@@ -2,11 +2,11 @@
  * Tools untuk gear catalog (sepeda, sepatu, dll) di Intervals.icu.
  */
 
-import { z } from "zod";
-
 import { intervalsRequest, isApiError, resolveAthleteId } from "../client.js";
+import { config } from "../config.js";
 import { errorResult, toToolResult } from "../types.js";
 import { InMemoryCache } from "../utils/cache.js";
+import { athleteIdSchema } from "../utils/schemas.js";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -19,14 +19,20 @@ export function registerGearTools(server: McpServer): void {
     {
       title: "Get Gear List",
       description: "Ambil katalog gear (sepeda, sepatu, dll) beserta statistik dasarnya untuk seorang athlete.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z.string().optional().describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+        athleteId: athleteIdSchema
+          .optional()
+          .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
       },
     },
-    async ({ athleteId, apiKey }) => {
+    async ({ athleteId }) => {
+      if (!config.apiKey) {
+        return errorResult("API key tidak tersedia. Set environment variable INTERVALS_API_KEY.");
+      }
+
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
       const cacheKey = `get_gear_list:${id}`;
       const cached = gearCache.get(cacheKey);
@@ -34,7 +40,7 @@ export function registerGearTools(server: McpServer): void {
         return toToolResult(cached);
       }
 
-      const result = await intervalsRequest(`/athlete/${id}/gear`, { apiKey });
+      const result = await intervalsRequest(`/athlete/${encodeURIComponent(id)}/gear`);
       if (!isApiError(result)) {
         gearCache.set(cacheKey, result, GEAR_CACHE_TTL_MS);
       }

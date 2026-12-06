@@ -4,20 +4,36 @@
 
 import { z } from "zod";
 
-import { intervalsRequest, resolveAthleteId } from "../client.js";
+import { intervalsRequest, isApiError, resolveAthleteId } from "../client.js";
 import { errorResult, toToolResult } from "../types.js";
+import { athleteIdSchema } from "../utils/schemas.js";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-export const athleteProfileSchema = z.object({
-  id: z.string(),
-  name: z.string().optional(),
-  email: z.string().optional(),
-  ftp: z.number().optional(),
-  lthr: z.number().optional(),
-  thresholdPace: z.string().optional(),
-  sportSettings: z.array(z.unknown()).optional(),
-});
+function filterSportSettings(
+  profile: Record<string, unknown>,
+  sport: string,
+): Record<string, unknown> {
+  if (!Array.isArray(profile.sportSettings)) {
+    return profile;
+  }
+
+  const normalizedSport = sport.trim().toLowerCase();
+  const filteredSettings = profile.sportSettings.filter((setting) => {
+    if (!setting || typeof setting !== "object") return false;
+    const types = (setting as { types?: unknown }).types;
+    return (
+      Array.isArray(types) &&
+      types.some((t) => typeof t === "string" && t.toLowerCase() === normalizedSport)
+    );
+  });
+
+  return {
+    id: profile.id,
+    sport,
+    sportSettings: filteredSettings,
+  };
+}
 
 export function registerAthleteTools(server: McpServer): void {
   server.registerTool(
@@ -26,19 +42,18 @@ export function registerAthleteTools(server: McpServer): void {
       title: "Get Athlete Profile",
       description:
         "Ambil profil lengkap athlete dari Intervals.icu, termasuk FTP, LTHR, threshold pace, dan konfigurasi sport.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z
-          .string()
+        athleteId: athleteIdSchema
           .optional()
-          .describe("Athlete ID Intervals.icu (contoh: i123456). Default dari INTERVALS_ATHLETE_ID."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
+          .describe("Athlete ID Intervals.icu (contoh: i123456, 0, self). Default dari INTERVALS_ATHLETE_ID."),
       },
     },
-    async ({ athleteId, apiKey }) => {
+    async ({ athleteId }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const result = await intervalsRequest(`/athlete/${id}`, { apiKey });
+      const result = await intervalsRequest(`/athlete/${encodeURIComponent(id)}`);
       return toToolResult(result);
     },
   );
@@ -49,26 +64,33 @@ export function registerAthleteTools(server: McpServer): void {
       title: "Get Training Zones",
       description:
         "Ambil zona latihan athlete (HR zones, power zones, pace zones) berdasarkan profil dan sport settings-nya.",
+      annotations: { readOnlyHint: true },
       inputSchema: {
-        athleteId: z
-          .string()
+        athleteId: athleteIdSchema
           .optional()
           .describe("Athlete ID Intervals.icu. Default dari INTERVALS_ATHLETE_ID."),
         sport: z
           .string()
+          .trim()
+          .min(1)
+          .max(50)
           .optional()
           .describe("Filter sport tertentu, misal 'Run', 'Ride', 'Swim'. Default semua sport."),
-        apiKey: z.string().optional().describe("Override API key untuk request ini saja."),
       },
     },
-    async ({ athleteId, sport, apiKey }) => {
+    async ({ athleteId, sport }) => {
       const { id, error } = resolveAthleteId(athleteId);
-      if (error) return errorResult(error);
+      if (error || !id) return errorResult(error ?? "Athlete ID tidak tersedia.");
 
-      const result = await intervalsRequest(`/athlete/${id}`, {
-        params: sport ? { sport } : undefined,
-        apiKey,
-      });
+      const result = await intervalsRequest<Record<string, unknown>>(
+        `/athlete/${encodeURIComponent(id)}`,
+        { params: sport ? { sport } : undefined },
+      );
+
+      if (!isApiError(result) && sport) {
+        return toToolResult(filterSportSettings(result, sport));
+      }
+
       return toToolResult(result);
     },
   );
