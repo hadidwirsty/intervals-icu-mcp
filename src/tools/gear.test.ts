@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockConfig, mockIntervalsRequest, mockResolveAthleteId } = vi.hoisted(() => ({
-  mockConfig: { apiKey: "test-key", athleteId: "i555755", baseUrl: "https://intervals.icu/api/v1" },
+  mockConfig: { apiKey: "test-key", athleteId: "i123456", baseUrl: "https://intervals.icu/api/v1" },
   mockIntervalsRequest: vi.fn(),
   mockResolveAthleteId: vi.fn(),
 }));
@@ -28,7 +28,7 @@ describe("gear tools", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockConfig.apiKey = "test-key";
-    mockResolveAthleteId.mockImplementation((id?: string) => ({ id: id ?? "i555755" }));
+    mockResolveAthleteId.mockImplementation((id?: string) => ({ id: id ?? "i123456" }));
     mockIntervalsRequest.mockResolvedValue([{ id: "g1", name: "ASICS Novablast 5", distance: 723_900 }]);
   });
 

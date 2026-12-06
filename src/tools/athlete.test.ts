@@ -22,10 +22,10 @@ describe("athlete tools", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAthleteId.mockReturnValue({ id: "i555755" });
+    mockResolveAthleteId.mockReturnValue({ id: "i123456" });
     mockIntervalsRequest.mockResolvedValue({
-      id: "i555755",
-      name: "Hadid",
+      id: "i123456",
+      name: "Test Athlete",
       sportSettings: [
         { types: ["Run"], ftp: 291, lthr: 188 },
         { types: ["Ride"], ftp: 240, lthr: 175 },
@@ -44,7 +44,7 @@ describe("athlete tools", () => {
   it("get_athlete_profile memanggil /athlete/{id} dan meneruskan error resolveAthleteId", async () => {
     const res = await tools.get("get_athlete_profile")!.invoke({ athleteId: "self" });
     expect(res.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755");
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456");
 
     mockResolveAthleteId.mockReturnValueOnce({ error: "athleteId tidak tersedia" });
     const missingId = await tools.get("get_athlete_profile")!.invoke({});
@@ -54,7 +54,7 @@ describe("athlete tools", () => {
   it("get_training_zones memfilter sportSettings saat parameter sport diberikan", async () => {
     const res = await tools.get("get_training_zones")!.invoke({ sport: "run" });
     expect(res.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456", {
       params: { sport: "run" },
     });
 

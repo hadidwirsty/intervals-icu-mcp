@@ -245,8 +245,8 @@ describe("resolveAthleteId", () => {
   });
 
   it("menambahkan prefix 'i' pada ID numerik dan mempertahankan prefix 'i' yang sudah ada", () => {
-    expect(resolveAthleteId("555755")).toEqual({ id: "i555755" });
-    expect(resolveAthleteId("i555755")).toEqual({ id: "i555755" });
+    expect(resolveAthleteId("123456")).toEqual({ id: "i123456" });
+    expect(resolveAthleteId("i123456")).toEqual({ id: "i123456" });
   });
 
   it("menolak karakter traversal maupun ID tidak valid", () => {

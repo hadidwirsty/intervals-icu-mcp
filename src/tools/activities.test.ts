@@ -22,7 +22,7 @@ describe("activity tools", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAthleteId.mockReturnValue({ id: "i555755" });
+    mockResolveAthleteId.mockReturnValue({ id: "i123456" });
     mockIntervalsRequest.mockResolvedValue({ ok: true });
   });
 
@@ -56,7 +56,7 @@ describe("activity tools", () => {
 
     expect(res.isError).toBeUndefined();
     expect(mockResolveAthleteId).toHaveBeenCalledWith("self");
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/activities", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/activities", {
       params: { oldest: "2026-10-01", newest: "2026-10-15", limit: 5 },
     });
 

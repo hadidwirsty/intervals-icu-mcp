@@ -22,7 +22,7 @@ describe("custom item tools", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAthleteId.mockReturnValue({ id: "i555755" });
+    mockResolveAthleteId.mockReturnValue({ id: "i123456" });
     mockIntervalsRequest.mockResolvedValue({ id: 42, name: "Custom EF" });
   });
 
@@ -39,11 +39,11 @@ describe("custom item tools", () => {
   it("get_custom_items & get_custom_item_by_id memanggil endpoint benar dan menolak itemId <= 0", async () => {
     const listRes = await tools.get("get_custom_items")!.invoke({});
     expect(listRes.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/custom-item");
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/custom-item");
 
     const itemRes = await tools.get("get_custom_item_by_id")!.invoke({ itemId: 42 });
     expect(itemRes.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/custom-item/42");
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/custom-item/42");
 
     const invalidId = await tools.get("get_custom_item_by_id")!.invoke({ itemId: 0 });
     expect(invalidId.isError).toBe(true);
@@ -60,7 +60,7 @@ describe("custom item tools", () => {
     });
 
     expect(res.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/custom-item", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/custom-item", {
       method: "POST",
       body: {
         name: "AeT Efficiency",
@@ -83,14 +83,14 @@ describe("custom item tools", () => {
       itemId: 42,
       name: "Updated Chart",
     });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/custom-item/42", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/custom-item/42", {
       method: "PUT",
       body: { name: "Updated Chart" },
     });
 
     mockIntervalsRequest.mockResolvedValueOnce({ error: true, statusCode: 403, message: "403 Forbidden" });
     const errRes = await tools.get("delete_custom_item")!.invoke({ itemId: 42 });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/custom-item/42", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/custom-item/42", {
       method: "DELETE",
     });
     expect(errRes.isError).toBe(true);

@@ -22,7 +22,7 @@ describe("event & calendar tools", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAthleteId.mockReturnValue({ id: "i555755" });
+    mockResolveAthleteId.mockReturnValue({ id: "i123456" });
     mockIntervalsRequest.mockResolvedValue({ id: "evt-1", category: "WORKOUT" });
   });
 
@@ -38,15 +38,15 @@ describe("event & calendar tools", () => {
 
   it("get_events, get_event_by_id, dan delete_event memanggil endpoint dengan aman", async () => {
     await tools.get("get_events")!.invoke({ startDate: "2026-10-01", endDate: "2026-10-31" });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events", {
       params: { oldest: "2026-10-01", newest: "2026-10-31" },
     });
 
     await tools.get("get_event_by_id")!.invoke({ eventId: "evt_99" });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events/evt_99");
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events/evt_99");
 
     await tools.get("delete_event")!.invoke({ eventId: "evt_99" });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events/evt_99", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events/evt_99", {
       method: "DELETE",
     });
 
@@ -63,7 +63,7 @@ describe("event & calendar tools", () => {
       startTime: "05:30",
       movingTime: 3300,
     });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events", {
       method: "POST",
       body: {
         category: "WORKOUT",
@@ -81,7 +81,7 @@ describe("event & calendar tools", () => {
       eventId: "evt-1",
       startDate: "2026-10-18",
     });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events/evt-1", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events/evt-1", {
       method: "PUT",
       body: {
         category: "RACE_A",
@@ -106,7 +106,7 @@ describe("event & calendar tools", () => {
       startDate: "2026-10-12",
       color: "blue",
     });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events", {
       method: "POST",
       body: {
         category: "NOTE",
@@ -123,7 +123,7 @@ describe("event & calendar tools", () => {
       sport: "Run",
       resolve: true,
     });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events", {
       params: {
         oldest: "2026-01-01",
         newest: "2026-12-31",
@@ -134,7 +134,7 @@ describe("event & calendar tools", () => {
     });
 
     await tools.get("get_workout_by_id")!.invoke({ eventId: "w-10", resolve: true });
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events/w-10", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events/w-10", {
       params: { resolve: true },
     });
   });
@@ -147,7 +147,7 @@ describe("event & calendar tools", () => {
       startTime: "05:00",
     });
     expect(okRes.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/events", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/events", {
       method: "POST",
       body: {
         category: "WORKOUT",

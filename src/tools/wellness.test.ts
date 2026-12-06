@@ -22,7 +22,7 @@ describe("wellness tools", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAthleteId.mockReturnValue({ id: "i555755" });
+    mockResolveAthleteId.mockReturnValue({ id: "i123456" });
     mockIntervalsRequest.mockResolvedValue([{ id: "2026-12-05", ctl: 42, atl: 39 }]);
   });
 
@@ -44,7 +44,7 @@ describe("wellness tools", () => {
 
     expect(res.isError).toBeUndefined();
     expect(mockResolveAthleteId).toHaveBeenCalledWith("0");
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/wellness", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/wellness", {
       params: { oldest: "2026-11-01", newest: "2026-11-30" },
     });
 
@@ -59,7 +59,7 @@ describe("wellness tools", () => {
       endDate: "2026-11-30",
     });
     expect(okRes.isError).toBeUndefined();
-    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i555755/wellness", {
+    expect(mockIntervalsRequest).toHaveBeenCalledWith("/athlete/i123456/wellness", {
       params: {
         oldest: "2026-09-01",
         newest: "2026-11-30",

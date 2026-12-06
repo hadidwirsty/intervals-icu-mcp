@@ -10,7 +10,7 @@ import {
 
 describe("shared Zod schemas", () => {
   it("athleteIdSchema menerima 0, self, angka, i+angka dan menolak traversal", () => {
-    for (const ok of ["0", "self", "555755", "i555755"]) {
+    for (const ok of ["0", "self", "123456", "i123456"]) {
       expect(athleteIdSchema.safeParse(ok).success).toBe(true);
     }
     for (const bad of ["../i1", "i123/x", "iself", ""]) {

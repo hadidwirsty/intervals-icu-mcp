@@ -65,7 +65,7 @@ describe("loadConfig", () => {
   });
 
   it("menerima format INTERVALS_ATHLETE_ID yang valid (0, self, numeric, i-prefix)", () => {
-    for (const validId of ["0", "self", "555755", "i555755"]) {
+    for (const validId of ["0", "self", "123456", "i123456"]) {
       process.env.INTERVALS_ATHLETE_ID = validId;
       expect(loadConfig().athleteId).toBe(validId);
     }
