@@ -1,5 +1,5 @@
 # Context Memory — intervals-icu-mcp
-_Last updated: 2026-10-26_
+_Last updated: 2026-12-06_
 
 ## Project Overview
 Server **Model Context Protocol (MCP)** resmi untuk Intervals.icu API sekaligus sistem **AI Running Coach Intelligence** berbasis **Dual-Engine Ecosystem** (Intervals.icu + Garmin Connect). Server ini mengekspos **40 MCP tools** ke AI client (Claude Desktop, Antigravity, Cursor, VS Code Cline/Roo-Code) untuk membaca telemetri aktivitas real-time, mengevaluasi beban latihan kronis dan berkelanjutan (CTL/ATL/TSB/ACWR/Ramp Rate), menghitung matriks Norwegian Singles (NSA) Copeland, mendiagnosis defisiensi aerobik (ADS) via Hadd & Horwill, memetakan zona detak jantung absolut Hadd, memprediksi waktu race & tapering 10–14 hari, menghitung kebutuhan fueling gel energi, serta mempublikasikan sesi latihan terstruktur langsung ke kalender Intervals.icu via Teks DSL.
@@ -8,31 +8,31 @@ Server **Model Context Protocol (MCP)** resmi untuk Intervals.icu API sekaligus 
 | Category | Library / Tool | Version | Notes |
 |---|---|---|---|
 | Runtime | Node.js | `>=18.0.0` | Native `fetch` built-in, zero external HTTP dependencies |
-| Language | TypeScript | `^5.7.2` | Strict mode, target ES2022, NodeNext module resolution |
+| Language | TypeScript | `^5.9.3` | Strict mode, target ES2022, NodeNext module resolution |
 | Module System | ES Modules | `"type": "module"` | Semua local import wajib berakhiran `.js` |
-| Protocol SDK | `@modelcontextprotocol/sdk` | `^1.30.0` | Stdio server transport |
-| Validation | `zod` | `^4.4.3` | Schema validation pada semua tool boundary |
+| Protocol SDK | `@modelcontextprotocol/sdk` | `^1.32.2` | Stdio server transport |
+| Validation | `zod` | `^4.6.7` | Schema validation pada semua tool boundary (`src/utils/schemas.ts`) |
 | Package Manager | `pnpm` | — | Dikelola via `pnpm-lock.yaml` |
-| Build Tool | TypeScript Compiler (`tsc`) | `^5.7.2` | Output ke direktori `dist/` |
-| Test Framework | Vitest | `^4.1.10` | 114 unit tests across 22 test files (100% pass) |
+| Build Tool | TypeScript Compiler (`tsc`) | `^5.9.3` | Output ke direktori `dist/` (eksklusi `*.test.ts` & `test-harness.ts`) |
+| Test Framework | Vitest | `^4.1.12` | Unit & MCP tool handler test suite (`pnpm test`) |
 
 ## Architecture & Design Patterns
 Arsitektur **fungsional + domain-layered** tanpa framework HTTP server tambahan. Entry point (`src/index.ts`) menginisialisasi MCP server via `stdio` transport dan mendaftarkan 10 domain tool modules.
 
 ### Three-Tier Layering
 1. **Tool Handlers (`src/tools/`)**:
-   - Memetakan MCP tool registration (`server.registerTool` atau `server.tool`).
-   - Validasi parameter boundary menggunakan Zod schema.
+   - Memetakan MCP tool registration (`server.registerTool`) lengkap dengan MCP annotations dan `athleteId` tanpa parameter `apiKey` per-call.
+   - Validasi parameter boundary menggunakan Zod schema terpusat (`src/utils/schemas.ts`).
    - Mengambil data melalui `src/client.ts` atau memanggil pure logic dari `src/utils/`.
    - Mengembalikan response terstandarisasi via `toToolResult()` atau `errorResult()`.
 2. **Pure Utility & Physiology Engine (`src/utils/`)**:
    - Fungsi murni (*pure functions*) tanpa side effect (I/O isolation).
-   - Menangani kalkulasi VDOT Jack Daniels, matriks interval Norwegian Singles Copeland (`nsa.ts`), zona fisiologis & ADS John Hadd (`hadd.ts`), protokol fueling karbohidrat (`fueling.ts`), prediksi waktu race & tapering (`race.ts`), cardiac drift / aerobic decoupling (`drift.ts`), komposit readiness score (`readiness.ts`), formula ACWR/load budgeting (`load.ts`), validator Teks DSL (`dsl.ts`), exponential backoff retry (`retry.ts`), dan volatile cache (`cache.ts`).
+   - Menangani kalkulasi VDOT Jack Daniels (`vdot.ts`), matriks interval Norwegian Singles Copeland (`nsa.ts`), zona fisiologis & ADS John Hadd (`hadd.ts`), protokol fueling karbohidrat (`fueling.ts`), prediksi waktu race & tapering (`race.ts`), cardiac drift / aerobic decoupling (`drift.ts`), komposit readiness score (`readiness.ts`), formula ACWR/load budgeting (`load.ts`), generator weekly plan (`plan.ts`), validator Teks DSL (`dsl.ts`), formatter terpadu (`formatters.ts`), schema bersama (`schemas.ts`), date helpers (`date.ts`), exponential backoff retry (`retry.ts`), dan LRU TTL cache (`cache.ts`).
 3. **HTTP Infrastructure Client (`src/client.ts`)**:
-   - HTTP client terpusat ke Intervals.icu REST API menggunakan HTTP Basic Auth (`API_KEY:<key>`).
-   - Penanganan error granular (401, 403, 404, 422, 429, 500, 503).
-   - Auto-retry exponential backoff dengan jitter untuk status 429 (Too Many Requests), menghormati header `Retry-After`.
-   - Helper otomatis `resolveAthleteId()` yang memvalidasi prefix `"i"`.
+   - HTTP client terpusat ke Intervals.icu REST API menggunakan HTTP Basic Auth (`API_KEY:<key>`) dari server environment, timeout request, dan validasi URL allowlist `intervals.icu`.
+   - Penanganan error granular (401, 403, 404, 422, 429, 500, 503) dengan sanitasi error.
+   - Auto-retry exponential backoff dengan jitter untuk status 429 dan error transien 5xx, menghormati header `Retry-After`.
+   - Helper otomatis `resolveAthleteId()` dan `encodePathSegment()` untuk normalisasi `0`/`self`/prefix `"i"` serta path safety.
 
 ### Caching & State
 - **Stateless**: Server tidak memiliki database lokal. Seluruh state atlet tersimpan di Intervals.icu.
@@ -71,34 +71,40 @@ intervals-icu-mcp/
 │   │   ├── athlete.ts            # 2 tools: get_athlete_profile, get_training_zones
 │   │   ├── calculator.ts         # 3 tools: calculate_vdot, calculate_pace_zones, calculate_nsa_matrix
 │   │   ├── customItems.ts        # 5 tools: CRUD custom items (charts, fields, zones)
-│   │   ├── events.ts             # 8 tools: calendar events, planned workouts, library, DSL builder
+│   │   ├── events.ts             # 9 tools: calendar events, planned workouts, library, DSL builder, weekly plan
 │   │   ├── gear.ts               # 1 tool: get_gear_list (cache 30m)
-│   │   ├── intelligence.ts       # 10 tools: predict_race_time, calculate_taper_plan, analyze_cardiac_drift,
-│   │   │                         #          calculate_readiness_score, calculate_race_fueling, diagnose_aerobic_base,
-│   │   │                         #          calculate_hadd_zones, estimate_aerobic_threshold, dll.
+│   │   ├── intelligence.ts       # 9 tools: predict_race_time, calculate_taper_plan, analyze_cardiac_drift,
+│   │   │                         #          calculate_readiness_score, calculate_rhr_baseline, calculate_race_fueling,
+│   │   │                         #          diagnose_aerobic_base, calculate_hadd_zones, estimate_aerobic_threshold
 │   │   ├── load.ts               # 2 tools: analyze_training_load, calculate_weekly_budget
 │   │   ├── powerCurves.ts        # 1 tool: get_athlete_power_curves (cache 60m)
+│   │   ├── test-harness.ts       # Helper test MCP in-memory (eksklusi dari build dist/)
 │   │   └── wellness.ts           # 2 tools: get_wellness_data, get_fitness_chart
-│   ├── utils/                    # 12 pure function modules
-│   │   ├── cache.ts              # InMemoryCache TTL generic class
-│   │   ├── date.ts               # Date range helper (default 30d)
-│   │   ├── drift.ts              # Efficiency Factor (EF) & Aerobic Decoupling math
+│   ├── utils/                    # 15 pure function modules
+│   │   ├── cache.ts              # InMemoryCache LRU + TTL & batas kapasitas
+│   │   ├── date.ts               # Date range helper & kalender YYYY-MM-DD strict
+│   │   ├── drift.ts              # Efficiency Factor (EF) & Aerobic Decoupling math (with dropout filter)
 │   │   ├── dsl.ts                # Intervals Text DSL syntax validator
+│   │   ├── formatters.ts         # Formatter shared untuk kecepatan/durasi/pace
 │   │   ├── fueling.ts            # Carbs/hydration fueling intake calculator & osmolarity
 │   │   ├── hadd.ts               # John Hadd absolute HR zones & ADS diagnostic engine
 │   │   ├── load.ts               # ACWR, Ramp Rate, TSB zones, budget math
 │   │   ├── nsa.ts                # Copeland Norwegian Singles matrix & duration distribution
+│   │   ├── plan.ts               # Generator rencana latihan mingguan & guardrails
 │   │   ├── race.ts               # Race time predictor & taper plan generator
 │   │   ├── readiness.ts          # Composite readiness score engine (0-100%)
-│   │   ├── retry.ts              # Exponential backoff + jitter calculator
+│   │   ├── retry.ts              # Exponential backoff + jitter & Retry-After parser
+│   │   ├── schemas.ts            # Shared Zod schemas & bounds validation
 │   │   └── vdot.ts               # Jack Daniels VDOT formula & pace zones table
-│   ├── client.ts                 # HTTP client (Basic Auth, fetch, 429 retry, athleteId resolution)
-│   ├── config.ts                 # Environment variable reader & validation
+│   ├── client.ts                 # HTTP client (Basic Auth env, fetch timeout, retry, SSRF guard, athleteId resolution)
+│   ├── config.ts                 # Environment variable reader & fail-fast validation
 │   ├── index.ts                  # Server entry point (StdioServerTransport + tool registry)
-│   └── types.ts                  # Standard MCP CallToolResult wrappers
+│   ├── types.ts                  # Standard MCP CallToolResult wrappers
+│   └── version.ts                # Single-source package version reader
 ├── .env.example                  # Template konfigurasi environment
 ├── package.json                  # Dependencies & scripts
-├── tsconfig.json                 # Konfigurasi TypeScript (ES2022, NodeNext, strict)
+├── tsconfig.json                 # Konfigurasi TypeScript build (eksklusi test files)
+├── tsconfig.typecheck.json       # Konfigurasi TypeScript typecheck penuh (termasuk tests)
 └── vitest.config.ts              # Konfigurasi Vitest runner
 ```
 
@@ -149,18 +155,19 @@ intervals-icu-mcp/
 ## Development Commands
 | Command | Action | Description |
 |---|---|---|
-| `pnpm run build` | Build | Kompilasi TypeScript via `tsc` ke direktori `dist/` |
+| `pnpm run build` | Build | Kompilasi TypeScript via `tsc` ke `dist/` (eksklusi test files) |
 | `pnpm run dev` | Dev (Watch) | Menjalankan `tsc --watch` untuk auto-compile saat file berubah |
 | `pnpm run start` | Start | Menjalankan MCP server melalui Node.js (`dist/index.js`) |
-| `pnpm test` | Test Suite | Menjalankan Vitest (114 test cases di 22 test files) |
+| `pnpm run typecheck` | Typecheck | Memeriksa tipe TypeScript penuh termasuk test files via `tsconfig.typecheck.json` |
+| `pnpm test` | Test Suite | Menjalankan Vitest unit & handler test suite penuh |
 | `pnpm run inspector`| Debug MCP | Menjalankan `@modelcontextprotocol/inspector` untuk inspeksi UI tools |
 
 ## Environment Variables
 | Variable | Required | Description |
 |---|---|---|
-| `INTERVALS_API_KEY` | **Ya** | API Key dari akun Intervals.icu (`Settings` > `Developer Settings`) |
-| `INTERVALS_ATHLETE_ID` | Opsional | ID atlet default (misal: `i123456` atau `123456`). Jika kosong, wajib disertakan di parameter tool |
-| `INTERVALS_API_BASE_URL` | Opsional | Base URL API Intervals.icu. Default: `https://intervals.icu/api/v1` |
+| `INTERVALS_API_KEY` | **Ya** | API Key dari akun Intervals.icu (`Settings` > `Developer Settings`), khusus dari environment server |
+| `INTERVALS_ATHLETE_ID` | Opsional | ID atlet default (`0`, `self`, atau `i123456`; default `"0"`). Dapat di-override per call via `athleteId` |
+| `INTERVALS_API_BASE_URL` | Opsional | HTTPS Base URL API Intervals.icu dengan allowlist domain `intervals.icu`. Default: `https://intervals.icu/api/v1` |
 
 ## Code Conventions & Standards
 - **Supreme Standard**: Mematuhi standar keamanan, arsitektur berbasis pengujian, dan modularitas ketat.

@@ -2,9 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![Model Context Protocol](https://img.shields.io/badge/MCP-Protocol-purple.svg)](https://modelcontextprotocol.io/)
-[![Tests](https://img.shields.io/badge/Tests-120%20Passed-success.svg)](https://vitest.dev/)
+[![Tests](https://img.shields.io/badge/Tests-Vitest%20Unit%20Suite-success.svg)](https://vitest.dev/)
 
 An official-grade **Model Context Protocol (MCP) Server** and **AI Running Coach Intelligence System** for [Intervals.icu](https://intervals.icu), built with dual-engine synergy for [Garmin Connect](https://github.com/hadidwirsty/garmin-connect-mcp).
 
@@ -66,15 +66,17 @@ pnpm run build
 Retrieve your credentials from [Intervals.icu Settings](https://intervals.icu/settings):
 1. Scroll down to the **Developer** section.
 2. Copy your **API Key** (e.g. `your_api_key_here`).
-3. Note your **Athlete ID** (found in settings or profile URL, e.g. `i12345` or use `self`).
+3. Note your **Athlete ID** (found in settings or profile URL, e.g. `i12345`, `0`, or `self`).
+
+> **Security Note:** `INTERVALS_API_KEY` is read exclusively from the server environment; MCP tools do not accept an `apiKey` input parameter.
 
 ### Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `INTERVALS_API_KEY` | **Yes** | Your personal Intervals.icu API Key. |
-| `INTERVALS_ATHLETE_ID` | Optional | Default Athlete ID (default: `self`). Can be overridden per call. |
-| `INTERVALS_API_BASE_URL` | Optional | Base URL API Intervals.icu (default: `https://intervals.icu/api/v1`). |
+| `INTERVALS_API_KEY` | **Yes** | Your personal Intervals.icu API Key (server environment only). |
+| `INTERVALS_ATHLETE_ID` | Optional | Default Athlete ID (`0`, `self`, or `i123456`; `0`/`self` normalize to `"0"`). Can be overridden per call via `athleteId`. |
+| `INTERVALS_API_BASE_URL` | Optional | HTTPS Base URL API Intervals.icu allowlisted to `intervals.icu` (default: `https://intervals.icu/api/v1`). |
 
 ---
 
@@ -198,10 +200,10 @@ Here are examples of how you can chat with your AI Running Coach:
 The server exposes **40 specialized tools** across 10 functional domains:
 
 ### 🏃 1. Activities & Streams (6 tools)
-- `get_activities`: Fetch activities within a date range (`oldest`, `newest`, `type`).
+- `get_activities`: Fetch activities within a date range (`athleteId`, `startDate`, `endDate`, `limit`).
 - `get_activity_details`: Retrieve full telemetry, metrics, and athlete physiological values for an activity ID.
 - `get_activity_intervals`: Extract lap and work/rest interval breakdowns.
-- `get_activity_streams`: Access raw time-series stream data (`watts`, `heartrate`, `cadence`, `velocity_smooth`, `altitude`).
+- `get_activity_streams`: Access time-series stream data (`watts`, `heartrate`, `cadence`, `velocity_smooth`, `altitude`) with optional `downsampleSec` and `maxPoints` limits.
 - `get_activity_messages`: Read activity comments and notes.
 - `add_activity_message`: Post coaching feedback directly to an activity.
 
@@ -264,17 +266,20 @@ The server exposes **40 specialized tools** across 10 functional domains:
 Run the full unit test suite:
 
 ```bash
-# Run Vitest unit tests (120 tests)
+# Run full Vitest unit suite
 pnpm test
 
-# Build TypeScript
+# Type-check all TypeScript sources and tests
+pnpm run typecheck
+
+# Build TypeScript (outputs dist/ without *.test.js)
 pnpm run build
 
 # Watch mode during development
 pnpm exec vitest
 ```
 
-Includes **120 unit tests across 20 test files** covering API client auto-retry on HTTP 429, LRU TTL caching, Jack Daniels VDOT math, Copeland interval matrix, John Hadd physiology & ADS diagnostic engine, race prediction, cardiac drift analysis, recovery scoring, race fueling, and workout DSL validation.
+The test suite covers HTTP client security hardening & auto-retry (HTTP 429 + `Retry-After`), true LRU TTL caching with payload limits, calendar date & schema validation, Jack Daniels VDOT math, Copeland interval matrix, John Hadd physiology & ADS diagnostics, race prediction, cardiac drift dropout filtering, recovery scoring, dynamic race fueling, weekly plan guardrails, workout DSL validation, and handler tests across all 10 MCP tool modules (40 tools).
 
 ---
 
