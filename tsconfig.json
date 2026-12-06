@@ -12,5 +12,6 @@
     "declaration": false,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "src/tools/test-harness.ts", "dist", "node_modules"]
 }
