@@ -1,7 +1,7 @@
 {
   "name": "intervals-icu-mcp",
   "version": "0.1.0",
-  "description": "MCP server untuk Intervals.icu API — activities, wellness, events/calendar, gear, power curves, dan custom items.",
+  "description": "Model Context Protocol (MCP) server and AI running coach for Intervals.icu — 40 tools for telemetry, Norwegian Singles (NSA), John Hadd physiology & ADS, VDOT, cardiac drift, readiness, fueling, and Text DSL calendar planning.",
   "author": "intervals-icu-mcp contributors",
   "license": "MIT",
   "repository": {
