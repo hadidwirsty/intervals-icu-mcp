@@ -22,10 +22,11 @@ import { registerIntelligenceTools } from "./tools/intelligence.js";
 import { registerLoadTools } from "./tools/load.js";
 import { registerPowerCurveTools } from "./tools/powerCurves.js";
 import { registerWellnessTools } from "./tools/wellness.js";
+import { SERVER_VERSION } from "./version.js";
 
 const server = new McpServer({
   name: "intervals-icu-mcp",
-  version: "0.1.0",
+  version: SERVER_VERSION,
 });
 
 registerActivityTools(server);
@@ -46,6 +47,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error("[intervals-icu-mcp] Fatal error:", err);
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const safeMessage = rawMessage.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 300);
+  console.error("[intervals-icu-mcp] Fatal error:", safeMessage);
   process.exit(1);
 });

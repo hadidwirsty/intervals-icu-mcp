@@ -1,6 +1,26 @@
 // src/utils/date.test.ts
 import { describe, expect, it } from "vitest";
-import { addDays, getDefaultDateRange, getMondayOfDate } from "./date.js";
+import {
+  addDays,
+  getDefaultDateRange,
+  getMondayOfDate,
+  isValidCalendarDate,
+} from "./date.js";
+
+describe("isValidCalendarDate", () => {
+  it("menerima tanggal kalender valid termasuk tahun kabisat", () => {
+    expect(isValidCalendarDate("2026-02-28")).toBe(true);
+    expect(isValidCalendarDate("2024-02-29")).toBe(true);
+  });
+
+  it("menolak tanggal kalender mustahil atau format non-YYYY-MM-DD", () => {
+    expect(isValidCalendarDate("2026-02-31")).toBe(false);
+    expect(isValidCalendarDate("2026-02-29")).toBe(false);
+    expect(isValidCalendarDate("2026-04-31")).toBe(false);
+    expect(isValidCalendarDate("2026-13-01")).toBe(false);
+    expect(isValidCalendarDate("2026-9-1")).toBe(false);
+  });
+});
 
 describe("getDefaultDateRange", () => {
   it("should return a range of approximately N days", () => {
@@ -33,8 +53,10 @@ describe("addDays", () => {
     expect(addDays("2026-09-30", 1)).toBe("2026-10-01");
   });
 
-  it("throws on invalid format", () => {
+  it("throws on invalid format or impossible calendar date", () => {
     expect(() => addDays("invalid", 1)).toThrow();
+    expect(() => addDays("2026-02-31", 1)).toThrow();
+    expect(() => addDays("2026-9-1", 1)).toThrow();
   });
 });
 
@@ -49,5 +71,9 @@ describe("getMondayOfDate", () => {
 
   it("returns preceding Monday for Sunday", () => {
     expect(getMondayOfDate("2026-09-27")).toBe("2026-09-21");
+  });
+
+  it("throws on impossible calendar date", () => {
+    expect(() => getMondayOfDate("2026-02-31")).toThrow();
   });
 });

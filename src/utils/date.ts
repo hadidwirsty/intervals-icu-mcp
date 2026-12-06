@@ -1,7 +1,31 @@
 /**
- * Utility functions untuk kalkulasi tanggal.
+ * Utility functions untuk kalkulasi tanggal dan validasi kalender.
  * Pure functions — tidak ada side effects, aman untuk unit test.
  */
+
+const CALENDAR_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Memvalidasi string tanggal YYYY-MM-DD termasuk eksistensi hari pada kalender UTC. */
+export function isValidCalendarDate(dateStr: string): boolean {
+  if (!CALENDAR_DATE_REGEX.test(dateStr)) return false;
+
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function parseValidatedUtcDate(dateStr: string): Date {
+  if (!isValidCalendarDate(dateStr)) {
+    throw new Error(`Tanggal tidak valid: "${dateStr}". Gunakan format kalender YYYY-MM-DD yang sah.`);
+  }
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
 
 /**
  * Menghitung default date range: dari N hari lalu hingga hari ini.
@@ -18,11 +42,10 @@ export function getDefaultDateRange(daysBack: number): { oldest: string; newest:
  * Menambahkan sejumlah hari ke string tanggal YYYY-MM-DD.
  */
 export function addDays(dateStr: string, days: number): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  if (!y || !m || !d) {
-    throw new Error(`Format tanggal tidak valid: "${dateStr}". Gunakan YYYY-MM-DD.`);
+  if (!Number.isInteger(days)) {
+    throw new Error(`Jumlah hari harus bilangan bulat (diterima: ${days}).`);
   }
-  const date = new Date(Date.UTC(y, m - 1, d));
+  const date = parseValidatedUtcDate(dateStr);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
@@ -32,15 +55,11 @@ export function addDays(dateStr: string, days: number): string {
  */
 export function getMondayOfDate(dateStr?: string): string {
   let date: Date;
-  if (dateStr) {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    if (!y || !m || !d) {
-      throw new Error(`Format tanggal tidak valid: "${dateStr}". Gunakan YYYY-MM-DD.`);
-    }
-    date = new Date(Date.UTC(y, m - 1, d));
+  if (dateStr !== undefined) {
+    date = parseValidatedUtcDate(dateStr);
   } else {
     const now = new Date();
-    date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   }
 
   const day = date.getUTCDay();
