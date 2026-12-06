@@ -198,6 +198,18 @@ describe("estimateAerobicThresholdProxy", () => {
     expect(() => estimateAerobicThresholdProxy({ hrMax: 120 })).toThrow("HRmax tidak realistis");
     expect(() => estimateAerobicThresholdProxy({ hrMax: 250 })).toThrow("HRmax tidak realistis");
   });
+
+  it("menjamin invarian minBpm <= maxBpm untuk seluruh rentang HRmax 140-230 dan mereferensikan /lapor-lari", () => {
+    for (let hrMax = 140; hrMax <= 230; hrMax += 5) {
+      const res = estimateAerobicThresholdProxy({ hrMax });
+      expect(res.estimatedAeTRangeBpm.minBpm).toBeLessThanOrEqual(
+        res.estimatedAeTRangeBpm.maxBpm,
+      );
+    }
+    const lowHrRes = estimateAerobicThresholdProxy({ hrMax: 140 });
+    expect(lowHrRes.fieldTestProtocolRecommendations.join(" ")).toContain("/lapor-lari");
+    expect(lowHrRes.fieldTestProtocolRecommendations.join(" ")).not.toContain("/cardiac-drift");
+  });
 });
 
 describe("diagnoseAerobicBase with Uphill Athlete 10% Rule integration", () => {

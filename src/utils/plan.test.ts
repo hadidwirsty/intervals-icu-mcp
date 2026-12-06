@@ -137,4 +137,20 @@ describe("generateWeeklyPlan", () => {
     expect(() => generateWeeklyPlan({ startDateMonday: "2026-09-22" })).toThrow(/Senin/);
     expect(() => generateWeeklyPlan({ startDateMonday: "invalid-date" })).toThrow();
   });
+
+  it("menyesuaikan durasi Easy terhadap targetHours, memakai longRunMinutes aktual di DSL, dan menandai guardrail non-compliant saat melanggar plafon", () => {
+    const overloadedPlan = generateWeeklyPlan({
+      startDateMonday: baseMonday,
+      targetHours: 8,
+      longRunMinutes: 120,
+    });
+
+    const wed = overloadedPlan.sessions[2]!;
+    const sun = overloadedPlan.sessions[6]!;
+    expect(wed.durationMinutes).toBeGreaterThan(45);
+    expect(wed.description).toContain(`${wed.durationMinutes}m`);
+    expect(sun.durationMinutes).toBe(120);
+    expect(sun.description).toContain("95m");
+    expect(overloadedPlan.guardrailCompliance.isCompliant).toBe(false);
+  });
 });

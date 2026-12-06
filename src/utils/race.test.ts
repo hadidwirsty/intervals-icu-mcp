@@ -12,6 +12,14 @@ describe("predictRaceTime", () => {
   it("throws error for negative VDOT or distance", () => {
     expect(() => predictRaceTime({ vdot: 0, targetDistanceKm: 10 })).toThrow();
   });
+
+  it("tidak menghasilkan ':60/km' akibat pembulatan pecahan detik pace", () => {
+    for (const vdot of [31, 35.5, 42, 46.6, 51, 58, 65]) {
+      const result = predictRaceTime({ vdot, targetDistanceKm: 10 });
+      expect(result.predictedPaceFormatted).not.toMatch(/:60\/km$/);
+      expect(result.predictedTimeFormatted).not.toMatch(/60s$/);
+    }
+  });
 });
 
 describe("calculateTaperPlan", () => {
@@ -54,5 +62,18 @@ describe("calculateTaperPlan", () => {
     expect(plan.weeklySchedule[0].guidance).toContain("Tukar 1 hari hard workout mingguan menjadi Easy Run");
     expect(plan.egoManagementRule).toContain("Joe Friel's Rule");
     expect(plan.egoManagementRule).toContain("Never let ego disrupt periodization");
+  });
+
+  it("menolak taperWeeks di luar 2 atau 3 (termasuk 4 atau non-integer) dengan RangeError", () => {
+    for (const invalidWeeks of [0, 1, 4, 2.5, -2]) {
+      expect(() =>
+        calculateTaperPlan({
+          raceDate: "2026-10-15",
+          currentCtl: 60,
+          currentTsb: -5,
+          taperWeeks: invalidWeeks,
+        }),
+      ).toThrow(RangeError);
+    }
   });
 });

@@ -10,6 +10,8 @@
  * Referensi: Jack Daniels, "Daniels' Running Formula", 3rd Edition.
  */
 
+import { formatMMSS } from "./formatters.js";
+
 export interface PaceZone {
   min: string; // Pace minimum (lebih cepat), format MM:SS per km
   max: string; // Pace maximum (lebih lambat), format MM:SS per km
@@ -22,6 +24,17 @@ export interface PaceZones {
   threshold: PaceZone;
   interval: PaceZone;
   repetition: PaceZone;
+}
+
+/**
+ * Menghitung konsumsi oksigen VO₂ (ml/kg/min) dari kecepatan lari (m/min).
+ */
+export function calculateVo2(velocityMetersPerMin: number): number {
+  return (
+    -4.6 +
+    0.182258 * velocityMetersPerMin +
+    0.000104 * Math.pow(velocityMetersPerMin, 2)
+  );
 }
 
 /**
@@ -39,11 +52,7 @@ export function calculateVdot(distanceMeters: number, timeSeconds: number): numb
 
   const timeMinutes = timeSeconds / 60;
   const velocityMperMin = (distanceMeters / timeSeconds) * 60;
-
-  const vo2 =
-    -4.60 +
-    0.182258 * velocityMperMin +
-    0.000104 * Math.pow(velocityMperMin, 2);
+  const vo2 = calculateVo2(velocityMperMin);
 
   const percentVo2max =
     0.8 +
@@ -55,13 +64,24 @@ export function calculateVdot(distanceMeters: number, timeSeconds: number): numb
 }
 
 /**
+ * Mengestimasi VDOT langsung dari Threshold Pace (detik per km) pada intensitas 88% VO₂max.
+ */
+export function vdotFromThresholdPace(secondsPerKm: number): number {
+  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) {
+    throw new RangeError("secondsPerKm harus bilangan positif.");
+  }
+
+  const velocityMperMin = 1000 / (secondsPerKm / 60);
+  const vdot = calculateVo2(velocityMperMin) / 0.88;
+  return Math.round(vdot * 100) / 100;
+}
+
+/**
  * Mengkonversi total detik menjadi string format "MM:SS".
  * @param totalSeconds - Total detik per kilometer.
  */
 export function secondsToMMSS(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = Math.round(totalSeconds % 60);
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  return formatMMSS(totalSeconds);
 }
 
 /**
@@ -73,7 +93,7 @@ function vdotToVelocity(vdot: number, percentVo2max: number): number {
   // Quadratic formula: 0.000104v² + 0.182258v + (-4.60 - vo2Target) = 0
   const a = 0.000104;
   const b = 0.182258;
-  const c = -4.60 - vo2Target;
+  const c = -4.6 - vo2Target;
   const discriminant = b * b - 4 * a * c;
   return (-b + Math.sqrt(discriminant)) / (2 * a); // m/min
 }

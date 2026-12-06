@@ -2,6 +2,7 @@
  * Kalkulator Prediksi Race Time & Tapering Plan Generator.
  */
 
+import { formatHMS, formatMMSS } from "./formatters.js";
 import { calculateVdot } from "./vdot.js";
 
 export interface RacePredictionInput {
@@ -22,19 +23,11 @@ export interface RacePredictionOutput {
 }
 
 function secondsToFormatted(totalSeconds: number): string {
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = Math.round(totalSeconds % 60);
-  if (h > 0) {
-    return `${h}h${m.toString().padStart(2, "0")}m${s.toString().padStart(2, "0")}s`;
-  }
-  return `${m}m${s.toString().padStart(2, "0")}s`;
+  return formatHMS(totalSeconds, { style: "compact" });
 }
 
 function paceToFormatted(secPerKm: number): string {
-  const m = Math.floor(secPerKm / 60);
-  const s = Math.round(secPerKm % 60);
-  return `${m}:${s.toString().padStart(2, "0")}/km`;
+  return `${formatMMSS(secPerKm)}/km`;
 }
 
 /**
@@ -158,6 +151,11 @@ export function calculateTaperPlan(input: {
 
   // Default: Race A (Full Taper 10-14 hari / 2-3 minggu)
   const taperWeeks = input.taperWeeks ?? 2;
+  if (!Number.isInteger(taperWeeks) || (taperWeeks !== 2 && taperWeeks !== 3)) {
+    throw new RangeError(
+      `taperWeeks untuk Race A hanya boleh 2 atau 3 minggu (diterima: ${taperWeeks}).`,
+    );
+  }
   const schedule: TaperScheduleItem[] = [];
   const baseVolPct = taperWeeks === 3 ? [75, 60, 40] : [75, 50];
   let projectedTsb = input.currentTsb;

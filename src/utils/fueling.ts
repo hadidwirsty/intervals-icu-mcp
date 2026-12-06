@@ -1,11 +1,13 @@
 /**
  * Pure Engine: Race Day & Fueling Execution Planner.
  *
- * Mengoptimalkan strategi nutrisi perlombaan (Half Marathon / 10K / jarak jalan raya)
- * dengan spesifikasi nutrisi gel energi terstandarisasi (30g karbohidrat per sachet:
- * rasio maltodekstrin & dekstrosa/fruktosa), hidrasi iklim tropis Indonesia (suhu 24–28°C, RH 75–85%),
- * serta segmentasi pacing KM-by-KM berbasis Critical Power dan VDOT atlet.
+ * Mengoptimalkan strategi nutrisi perlombaan (5K / 10K / Half Marathon / Marathon)
+ * dengan spesifikasi gel karbohidrat dual-source, estimasi laju keringat iklim tropis,
+ * serta segmentasi pacing dinamis berbasis Critical Power dan VDOT / target waktu lomba.
  */
+
+import { formatHMS, formatMMSS } from "./formatters.js";
+import { solveRaceTimeFromVdot } from "./race.js";
 
 export interface EnergyGelSpec {
   name: string;
@@ -26,14 +28,14 @@ export const EJ_SPORT_GEL: EnergyGelSpec = {
 
 export interface RaceFuelingInput {
   raceName?: string;
-  raceDistanceKm?: number;        // Default: 21.0975 km (Half Marathon)
-  predictedTimeMinutes?: number;  // Default: 138 menit (~2 jam 18 menit)
-  athleteWeightKg?: number;       // Default: 70 kg
-  temperatureCelsius?: number;    // Default: 26 °C
-  relativeHumidityPct?: number;   // Default: 80 %
-  criticalPowerWatts?: number;    // Default: 250 W
-  vdot?: number;                  // Default: 40.0
-  gelSpec?: EnergyGelSpec;        // Default: EJ_SPORT_GEL
+  raceDistanceKm?: number;
+  predictedTimeMinutes?: number;
+  athleteWeightKg?: number;
+  temperatureCelsius?: number;
+  relativeHumidityPct?: number;
+  criticalPowerWatts?: number;
+  vdot?: number;
+  gelSpec?: EnergyGelSpec;
 }
 
 export interface FuelingMilestone {
@@ -78,15 +80,32 @@ export interface RaceFuelingPlanResult {
 }
 
 function formatMinutesToTime(minutes: number): string {
-  const totalSeconds = Math.round(minutes * 60);
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  return `${h}h${m.toString().padStart(2, "0")}m${s.toString().padStart(2, "0")}s`;
+  return formatHMS(minutes * 60, { style: "compact", alwaysShowHours: true });
+}
+
+function formatPaceRange(fastSecPerKm: number, slowSecPerKm: number): string {
+  const safeFast = Math.max(120, Math.min(fastSecPerKm, slowSecPerKm));
+  const safeSlow = Math.max(safeFast, Math.max(120, slowSecPerKm));
+  return `${formatMMSS(safeFast)}–${formatMMSS(safeSlow)} /km`;
+}
+
+function buildPowerRange(
+  cp: number,
+  minPct: number,
+  maxPct: number,
+): { min: number; max: number } {
+  return {
+    min: Math.round(cp * (minPct / 100)),
+    max: Math.round(cp * (maxPct / 100)),
+  };
 }
 
 export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuelingPlanResult {
   const raceDistanceKm = input.raceDistanceKm ?? 21.0975;
+  if (!Number.isFinite(raceDistanceKm) || raceDistanceKm <= 0) {
+    throw new RangeError("raceDistanceKm harus bilangan positif > 0.");
+  }
+
   const raceName =
     input.raceName ??
     (raceDistanceKm <= 7
@@ -97,15 +116,20 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
           ? "Half Marathon"
           : "Full Marathon");
 
-  const predictedTimeMinutes =
-    input.predictedTimeMinutes ??
-    (raceDistanceKm <= 7
+  const defaultTimeMinutes =
+    raceDistanceKm <= 7
       ? 31
       : raceDistanceKm <= 14
         ? 64
         : raceDistanceKm <= 25
           ? 138
-          : 270);
+          : 270;
+
+  const predictedTimeMinutes =
+    input.predictedTimeMinutes ??
+    (input.vdot !== undefined && Number.isFinite(input.vdot) && input.vdot > 0
+      ? Number((solveRaceTimeFromVdot(raceDistanceKm * 1000, input.vdot) / 60).toFixed(1))
+      : defaultTimeMinutes);
 
   const {
     athleteWeightKg = 70,
@@ -115,35 +139,33 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
     gelSpec = EJ_SPORT_GEL,
   } = input;
 
-  if (raceDistanceKm <= 0) {
-    throw new RangeError("raceDistanceKm harus bilangan positif > 0.");
-  }
-  if (athleteWeightKg <= 0) {
+  if (!Number.isFinite(athleteWeightKg) || athleteWeightKg <= 0) {
     throw new RangeError("athleteWeightKg harus bilangan positif > 0.");
   }
-  if (predictedTimeMinutes <= 0) {
+  if (!Number.isFinite(predictedTimeMinutes) || predictedTimeMinutes <= 0) {
     throw new RangeError("predictedTimeMinutes harus bilangan positif > 0.");
+  }
+  if (!Number.isFinite(criticalPowerWatts) || criticalPowerWatts <= 0) {
+    throw new RangeError("criticalPowerWatts harus bilangan positif > 0.");
   }
 
   // 1. Estimasi Laju Keringat (Sweat Rate) & Hidrasi Tropis
-  // Baseline ~10 ml/kg/jam di 20°C, naik ~3.5% per derajat di atas 20°C
   const tempDelta = Math.max(0, temperatureCelsius - 20);
   const tempFactor = 1 + tempDelta * 0.035;
   const rawSweatRate = athleteWeightKg * 10 * tempFactor;
   const estimatedSweatRateMlPerHour = Math.round(rawSweatRate / 10) * 10;
 
-  // Batas aman penyerapan cairan lambung pelari: 500 - 700 ml/jam
   const targetFluidIntakeMlPerHour = 600;
-  const targetSodiumMgPerHour = 400; // 350 - 500 mg / jam
+  const targetSodiumMgPerHour = 400;
 
-  // 2. Rencana Nutrisi Karbohidrat Gel (EJ Sport: 30g per sachet)
+  // 2. Rencana Nutrisi Karbohidrat Gel & Segmentasi Pacing Dinamis
   const cp = criticalPowerWatts;
+  const targetPaceSec = (predictedTimeMinutes * 60) / raceDistanceKm;
   let gelCount: number;
   let fuelingSchedule: FuelingMilestone[];
   let pacingStrategy: PacingSegment[];
 
   if (raceDistanceKm <= 7) {
-    // 5K Race (~20–35 menit)
     gelCount = 1;
     fuelingSchedule = [
       {
@@ -160,40 +182,32 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
       {
         segment: "KM 1",
         title: "Controlled Acceleration",
-        paceRangeFormatted: "5:30–5:40 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.90),
-          max: Math.round(cp * 0.93),
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec + 4, targetPaceSec + 12),
+        powerWattsRange: buildPowerRange(cp, 90, 93),
         powerPercentageRange: { min: 90, max: 93 },
         focus: "Hindari sprint prematur di kerumunan start. Bangun ritme kadens tinggi secara bertahap.",
       },
       {
         segment: "KM 2 - 4",
         title: "Threshold Cadence Cruise",
-        paceRangeFormatted: "5:20–5:30 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.94),
-          max: Math.round(cp * 0.97),
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 4, targetPaceSec + 4),
+        powerWattsRange: buildPowerRange(cp, 94, 97),
         powerPercentageRange: { min: 94, max: 97 },
         focus: "Zona kerja utama. Pertahankan kadens stabil ≥ 175 rpm dengan kontrol postur tegak.",
       },
       {
         segment: "KM 5",
         title: "All-Out Finish Kick",
-        paceRangeFormatted: "5:05–5:15 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.98),
-          max: Math.round(cp * 1.02),
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 15, targetPaceSec - 5),
+        powerWattsRange: buildPowerRange(cp, 98, 102),
         powerPercentageRange: { min: 98, max: 102 },
         focus: "Keluarkan seluruh kapasitas anaerobik cadangan menuju garis finish.",
       },
     ];
   } else if (raceDistanceKm <= 14) {
-    // 10K Road Race (~50–65 menit)
     gelCount = 2;
+    const midKm = Math.round(raceDistanceKm / 2);
+    const midMinute = Math.round(predictedTimeMinutes / 2);
     fuelingSchedule = [
       {
         timing: "T-15m",
@@ -202,59 +216,49 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
         fluidMl: 150,
         sodiumMg: 50,
         tacticalNote:
-          "Konsumsi 15 menit sebelum gun start di garis start. Memastikan glukosa darah awal siap tanpa risiko lonjakan insulin prematur.",
+          "Konsumsi 15 menit sebelum start. Memastikan glukosa darah awal siap tanpa risiko lonjakan insulin prematur.",
       },
       {
-        timing: "KM 5 (~28–30m)",
-        distanceKm: 5,
+        timing: `KM ${midKm} (~${midMinute}m)`,
+        distanceKm: midKm,
         action: `1 Sachet ${gelSpec.name} (${gelSpec.carbsGrams}g karbohidrat) + 120–150ml air mineral`,
         carbsGrams: gelSpec.carbsGrams,
         fluidMl: 130,
         sodiumMg: 100,
         tacticalNote:
-          "Water Station pertengahan rute (KM 5). Booster glukosa cepat untuk mengamankan ritme Sub-60 di paruh kedua rute datar pesisir.",
+          `Water Station pertengahan rute (KM ${midKm}). Booster glukosa cepat untuk menjaga stabilitas ritme di paruh kedua lomba.`,
       },
     ];
     pacingStrategy = [
       {
         segment: "KM 1 - 2",
         title: "Calm Adrenaline Guard",
-        paceRangeFormatted: "6:05–6:10 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.88), // ~258 W
-          max: Math.round(cp * 0.91), // ~267 W
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec + 6, targetPaceSec + 12),
+        powerWattsRange: buildPowerRange(cp, 88, 91),
         powerPercentageRange: { min: 88, max: 91 },
         focus:
           "Tahan nafsu di awal. Jangan terbawa arus cepat pelari lain. Biarkan denyut jantung beradaptasi secara bertahap.",
       },
       {
         segment: "KM 3 - 8",
-        title: "Sub-60 Target Rhythm",
-        paceRangeFormatted: "5:55–5:59 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.92), // ~270 W
-          max: Math.round(cp * 0.95), // ~278 W
-        },
+        title: `Target Rhythm (~${formatMMSS(targetPaceSec)} /km)`,
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 3, targetPaceSec + 3),
+        powerWattsRange: buildPowerRange(cp, 92, 95),
         powerPercentageRange: { min: 92, max: 95 },
         focus:
-          "Irama kerja target Sub-60 (Plan A). Jaga kadens stabil ≥ 175 rpm untuk melindungi kurva lumbar. Ambil air di WS KM 5.",
+          "Irama kerja target utama. Jaga kadens stabil ≥ 175 rpm untuk melindungi stabilitas lumbar dan ambil hidrasi di water station pertengahan rute.",
       },
       {
         segment: "KM 9 - 10",
         title: "Negative Split Finish Kick",
-        paceRangeFormatted: "5:45–5:52 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.95), // ~278 W
-          max: Math.round(cp * 0.98), // ~287 W
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 12, targetPaceSec - 4),
+        powerWattsRange: buildPowerRange(cp, 95, 98),
         powerPercentageRange: { min: 95, max: 98 },
         focus:
-          "Buka langkah progresif, manfaatkan elastisitas plate nylon Saucony Speed 5 hingga garis finish Kota Lama!",
+          "Buka langkah secara progresif di 2 kilometer penutup hingga garis finish tanpa merusak postur lari.",
       },
     ];
   } else if (raceDistanceKm <= 25) {
-    // Half Marathon (~21.0975 km, ~2h s.d. 2h30m)
     gelCount = 4;
     fuelingSchedule = [
       {
@@ -264,10 +268,10 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
         fluidMl: 150,
         sodiumMg: 50,
         tacticalNote:
-          "Konsumsi 15 menit sebelum gun start di garis start. Memastikan ketersediaan glukosa darah awal tanpa memicu insulin shock prematur.",
+          "Konsumsi 15 menit sebelum start. Memastikan ketersediaan glukosa darah awal tanpa memicu insulin shock prematur.",
       },
       {
-        timing: "KM 6 (~38m)",
+        timing: `KM 6 (~${Math.round(predictedTimeMinutes * (6 / raceDistanceKm))}m)`,
         distanceKm: 6,
         action: `1 Sachet ${gelSpec.name} (${gelSpec.carbsGrams}g karbohidrat) + 120–150ml air mineral`,
         carbsGrams: gelSpec.carbsGrams,
@@ -277,17 +281,17 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
           "Ambil air di Water Station KM 6–7. Telan gel bersama air mineral untuk mempercepat pengosongan lambung (gastric emptying).",
       },
       {
-        timing: "KM 12 (~78m)",
+        timing: `KM 12 (~${Math.round(predictedTimeMinutes * (12 / raceDistanceKm))}m)`,
         distanceKm: 12,
         action: `1 Sachet ${gelSpec.name} (${gelSpec.carbsGrams}g karbohidrat) + 120–150ml air / isotonik`,
         carbsGrams: gelSpec.carbsGrams,
         fluidMl: 140,
         sodiumMg: 150,
         tacticalNote:
-          "Titik krusial pertengahan rute: Mencegah penurunan glikogen otot sebelum memasuki KM 14–17. Minum isotonik jika tersedia.",
+          "Titik krusial pertengahan rute: Mencegah penurunan glikogen otot sebelum memasuki fase penentu akhir. Minum isotonik jika tersedia.",
       },
       {
-        timing: "KM 17 (~108m)",
+        timing: `KM 17 (~${Math.round(predictedTimeMinutes * (17 / raceDistanceKm))}m)`,
         distanceKm: 17,
         action: `1 Sachet ${gelSpec.name} (${gelSpec.carbsGrams}g karbohidrat) + 100ml air mineral`,
         carbsGrams: gelSpec.carbsGrams,
@@ -301,11 +305,8 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
       {
         segment: "KM 1 - 3",
         title: "Calm Adrenaline Guard",
-        paceRangeFormatted: "6:40–6:55 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.87), // ~255 W
-          max: Math.round(cp * 0.90), // ~264 W
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec + 8, targetPaceSec + 18),
+        powerWattsRange: buildPowerRange(cp, 87, 90),
         powerPercentageRange: { min: 87, max: 90 },
         focus:
           "Jangan terbawa euforia kerumunan start. Biarkan denyut jantung (HR) beradaptasi secara bertahap tanpa lonjakan asam laktat prematur.",
@@ -313,30 +314,23 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
       {
         segment: "KM 4 - 17",
         title: "Sub-Threshold Cruise Control",
-        paceRangeFormatted: "6:25–6:38 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.92), // ~270 W
-          max: Math.round(cp * 0.94), // ~275 W
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 4, targetPaceSec + 5),
+        powerWattsRange: buildPowerRange(cp, 92, 94),
         powerPercentageRange: { min: 92, max: 94 },
         focus:
-          "Zona target utama Sub-Threshold. Pertahankan kadens stabil >= 175 rpm untuk melindungi kurva lumbar (flat back LBP guard). Ambil hidrasi di setiap water station.",
+          "Zona target utama Sub-Threshold. Pertahankan kadens stabil >= 175 rpm untuk melindungi stabilitas lumbar. Ambil hidrasi di setiap water station.",
       },
       {
         segment: "KM 18 - 21.1",
         title: "Empty the Tank Finish",
-        paceRangeFormatted: "6:15–6:25 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.94), // ~275 W
-          max: Math.round(cp * 0.97), // ~284 W
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 14, targetPaceSec - 5),
+        powerWattsRange: buildPowerRange(cp, 94, 97),
         powerPercentageRange: { min: 94, max: 97 },
         focus:
-          "Maksimalkan sisa glikogen dan dorongan energy return sepatu Saucony Endorphin Speed 5. Buka langkah secara bertahap hingga garis finish.",
+          "Maksimalkan sisa cadangan glikogen dan buka langkah secara bertahap hingga garis finish.",
       },
     ];
   } else {
-    // Marathon (> 25 km, misal 42.195 km)
     gelCount = 6;
     fuelingSchedule = [
       {
@@ -397,33 +391,24 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
       {
         segment: "KM 1 - 5",
         title: "Conservative Aerobic Settle",
-        paceRangeFormatted: "6:45–7:00 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.83),
-          max: Math.round(cp * 0.86),
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec + 8, targetPaceSec + 18),
+        powerWattsRange: buildPowerRange(cp, 83, 86),
         powerPercentageRange: { min: 83, max: 86 },
         focus: "Hemat glikogen semaksimal mungkin, biarkan pembakaran lemak bekerja dominan.",
       },
       {
         segment: "KM 6 - 32",
         title: "Marathon Rhythm Cruise",
-        paceRangeFormatted: "6:30–6:45 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.86),
-          max: Math.round(cp * 0.89),
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 3, targetPaceSec + 6),
+        powerWattsRange: buildPowerRange(cp, 86, 89),
         powerPercentageRange: { min: 86, max: 89 },
         focus: "Irama kerja maraton stabil. Disiplin hidrasi dan gel di setiap interval waktu.",
       },
       {
         segment: "KM 33 - 42.2",
         title: "Resilience & Form Retention",
-        paceRangeFormatted: "6:25–6:40 /km",
-        powerWattsRange: {
-          min: Math.round(cp * 0.88),
-          max: Math.round(cp * 0.92),
-        },
+        paceRangeFormatted: formatPaceRange(targetPaceSec - 10, targetPaceSec + 2),
+        powerWattsRange: buildPowerRange(cp, 88, 92),
         powerPercentageRange: { min: 88, max: 92 },
         focus: "Pertahankan postur dan kadens tinggi saat kelelahan neuromuskular memuncak.",
       },
@@ -434,7 +419,7 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
   const raceHours = predictedTimeMinutes / 60;
   const hourlyCarbsTargetGrams = Math.round((totalCarbsPlannedGrams / raceHours) * 10) / 10;
 
-  // 4. Evaluasi Konteks Iklim Tropis Yogyakarta
+  // 4. Evaluasi Konteks Iklim Tropis
   let heatRisk: "LOW" | "MODERATE" | "HIGH" = "HIGH";
   if (temperatureCelsius < 22 && relativeHumidityPct < 70) {
     heatRisk = "LOW";
@@ -443,7 +428,7 @@ export function calculateRaceFuelingPlan(input: RaceFuelingInput = {}): RaceFuel
   }
 
   const climateNotes: string[] = [
-    `Suhu pagi ${temperatureCelsius}°C dengan kelembapan ${relativeHumidityPct}%: Tingkat stres termal tergolong ${heatRisk}.`,
+    `Suhu lingkungan ${temperatureCelsius}°C dengan kelembapan ${relativeHumidityPct}%: Tingkat stres termal tergolong ${heatRisk}.`,
     "Cardiac drift wajar terjadi akibat stres termal, bukan penurunan kapasitas aerobik; jadikan RPE (5–6/10) dan target daya Watt sebagai acuan utama (§4.2).",
     "Gunakan topi/visor, basahi tengkuk dan kepala di setiap water station untuk menjaga suhu inti tubuh (core body temperature).",
   ];

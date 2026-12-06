@@ -1,6 +1,11 @@
 // src/utils/vdot.test.ts
 import { describe, expect, it } from "vitest";
-import { calculatePaceZones, calculateVdot, secondsToMMSS } from "./vdot.js";
+import {
+  calculatePaceZones,
+  calculateVdot,
+  secondsToMMSS,
+  vdotFromThresholdPace,
+} from "./vdot.js";
 
 describe("calculateVdot", () => {
   it("10K in 45:00 → VDOT ≈ 44-45", () => {
@@ -37,6 +42,24 @@ describe("secondsToMMSS", () => {
 
   it("converts 315 seconds to '5:15'", () => {
     expect(secondsToMMSS(315)).toBe("5:15");
+  });
+
+  it("tidak menghasilkan '4:60' saat pembulatan pecahan detik (299.6 → '5:00')", () => {
+    expect(secondsToMMSS(299.6)).toBe("5:00");
+    expect(secondsToMMSS(59.9)).toBe("1:00");
+  });
+});
+
+describe("vdotFromThresholdPace", () => {
+  it("menghitung VDOT threshold pace 4:30/km (270 s/km) di kisaran 46.6 ± 0.2", () => {
+    const vdot = vdotFromThresholdPace(270);
+    expect(vdot).toBeGreaterThanOrEqual(46.4);
+    expect(vdot).toBeLessThanOrEqual(46.8);
+  });
+
+  it("menolak secondsPerKm <= 0", () => {
+    expect(() => vdotFromThresholdPace(0)).toThrow(RangeError);
+    expect(() => vdotFromThresholdPace(-270)).toThrow(RangeError);
   });
 });
 

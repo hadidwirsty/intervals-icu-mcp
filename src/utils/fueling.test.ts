@@ -123,7 +123,7 @@ describe("calculateRaceFuelingPlan", () => {
     expect(plan.pacingStrategy[0]!.title).toContain("Calm Adrenaline Guard");
 
     expect(plan.pacingStrategy[1]!.segment).toBe("KM 3 - 8");
-    expect(plan.pacingStrategy[1]!.title).toContain("Sub-60 Target Rhythm");
+    expect(plan.pacingStrategy[1]!.title).toContain("Target Rhythm");
 
     expect(plan.pacingStrategy[2]!.segment).toBe("KM 9 - 10");
     expect(plan.pacingStrategy[2]!.title).toContain("Negative Split Finish Kick");
@@ -139,5 +139,31 @@ describe("calculateRaceFuelingPlan", () => {
     expect(plan.totalCarbsPlannedGrams).toBe(30);
     expect(plan.fuelingSchedule).toHaveLength(1);
     expect(plan.pacingStrategy).toHaveLength(3);
+  });
+
+  it("menolak criticalPowerWatts <= 0 dengan RangeError", () => {
+    expect(() => calculateRaceFuelingPlan({ criticalPowerWatts: 0 })).toThrow(RangeError);
+    expect(() => calculateRaceFuelingPlan({ criticalPowerWatts: -200 })).toThrow(RangeError);
+  });
+
+  it("menyusun pacingStrategy secara dinamis dari predictedTimeMinutes/vdot tanpa nama rute/sepatu hardcoded", () => {
+    const fast10k = calculateRaceFuelingPlan({
+      raceDistanceKm: 10,
+      predictedTimeMinutes: 45,
+      criticalPowerWatts: 310,
+    });
+    const moderate10k = calculateRaceFuelingPlan({
+      raceDistanceKm: 10,
+      predictedTimeMinutes: 70,
+      criticalPowerWatts: 240,
+    });
+
+    expect(fast10k.pacingStrategy[1]!.paceRangeFormatted).not.toBe(
+      moderate10k.pacingStrategy[1]!.paceRangeFormatted,
+    );
+    const serialized = JSON.stringify(moderate10k);
+    expect(serialized).not.toContain("Kota Lama");
+    expect(serialized).not.toContain("Saucony");
+    expect(serialized).not.toContain("Yogyakarta");
   });
 });

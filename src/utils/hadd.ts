@@ -7,6 +7,8 @@
  * 3. Protokol tes bertingkat 5x 2400m Step Test dan aturan progresi bertahap ("Toothpaste Periodization").
  */
 
+import { formatHMS } from "./formatters.js";
+
 export interface RacePerformance {
   distanceKm: number;
   timeSeconds: number;
@@ -167,18 +169,7 @@ export interface HaddZonesResult {
  * Helper untuk memformat detik ke string "MM:SS" atau "HH:MM:SS".
  */
 export function formatSecondsToTime(totalSeconds: number): string {
-  if (isNaN(totalSeconds) || totalSeconds < 0) return "00:00";
-  const rounded = Math.round(totalSeconds);
-  const hours = Math.floor(rounded / 3600);
-  const minutes = Math.floor((rounded % 3600) / 60);
-  const seconds = rounded % 60;
-
-  const pad = (n: number) => n.toString().padStart(2, "0");
-
-  if (hours > 0) {
-    return `${hours}:${pad(minutes)}:${pad(seconds)}`;
-  }
-  return `${pad(minutes)}:${pad(seconds)}`;
+  return formatHMS(totalSeconds, { style: "colon" });
 }
 
 /**
@@ -426,8 +417,8 @@ export function estimateAerobicThresholdProxy(
   }
 
   const haddCeilingBpm = hrMax - 50;
-  const minBpm = Math.round(hrMax * 0.72);
   const maxBpm = Math.min(Math.round(hrMax * 0.76), haddCeilingBpm);
+  const minBpm = Math.min(Math.round(hrMax * 0.72), maxBpm);
 
   let targetAeTFor10PctRuleBpm: number | undefined;
   if (lthr && lthr > 0) {
@@ -436,7 +427,7 @@ export function estimateAerobicThresholdProxy(
 
   const fieldTestProtocolRecommendations = [
     "Nose Breathing / Conversational Talk Test: Lari santai dengan bernapas 100% via hidung. Detak jantung puncak sebelum terpaksa membuka mulut adalah batas AeT lapangan Anda.",
-    "Heart Rate Drift Test 60 Menit (Uphill Athlete): Lari 60 menit dengan target HR konstan (misal 155–157 bpm). Gunakan tool /cardiac-drift; jika decoupling < 3.5%, HR uji berada tepat di bawah/pada AeT.",
+    "Heart Rate Drift Test 60 Menit (Uphill Athlete): Lari 60 menit dengan target HR konstan (misal 155–157 bpm). Gunakan tool /lapor-lari; jika decoupling < 3.5%, HR uji berada tepat di bawah/pada AeT.",
     "Plafon Denyut Hadd: Gunakan patokan mutlak Easy <= HRmax - 50 bpm sebagai jangkar latihan harian.",
   ];
 

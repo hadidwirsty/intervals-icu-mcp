@@ -10,7 +10,7 @@
  * - Penyesuaian jadwal puasa (Senin & Kamis) dan deload week (2 sesi kualitas)
  */
 
-import { addDays } from "./date.js";
+import { addDays, isValidCalendarDate } from "./date.js";
 import { validateWorkoutDsl } from "./dsl.js";
 
 export type QualityPreset =
@@ -193,19 +193,13 @@ export function generateWeeklyPlan(input: WeeklyPlanInput): WeeklyPlanResult {
     longRunMinutes: customLrMinutes,
   } = input;
 
-  // Validasi format tanggal YYYY-MM-DD
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDateMonday)) {
-    throw new Error(`Format tanggal tidak valid: "${startDateMonday}". Gunakan YYYY-MM-DD.`);
+  // Validasi format & eksistensi tanggal kalender YYYY-MM-DD
+  if (!isValidCalendarDate(startDateMonday)) {
+    throw new Error(`Format tanggal tidak valid: "${startDateMonday}". Gunakan tanggal kalender YYYY-MM-DD yang sah.`);
   }
 
   const [y, m, d] = startDateMonday.split("-").map(Number);
-  if (!y || !m || !d) {
-    throw new Error(`Format tanggal tidak valid: "${startDateMonday}".`);
-  }
-  const dateObj = new Date(Date.UTC(y, m - 1, d));
-  if (isNaN(dateObj.getTime())) {
-    throw new Error(`Tanggal tidak valid: "${startDateMonday}".`);
-  }
+  const dateObj = new Date(Date.UTC(y!, m! - 1, d!));
 
   // Cek apakah benar hari Senin (getUTCDay === 1)
   if (dateObj.getUTCDay() !== 1) {
@@ -228,12 +222,18 @@ export function generateWeeklyPlan(input: WeeklyPlanInput): WeeklyPlanResult {
     return fastingDays.includes(day) ? fastingAfternoonTime : defaultMorningTime;
   };
 
-  // Alokasi Long Run
+  // Skala durasi sesi Easy secara proporsional terhadap targetHours (baseline 45m @ 6.0j)
+  const easyMinutesPerSession = Math.max(
+    20,
+    Math.min(90, Math.round((45 * (targetHours / 6.0)) / 5) * 5),
+  );
+
+  // Alokasi Long Run & DSL dinamis mengikuti longRunMinutes aktual
   const lrMinutes = customLrMinutes ?? (targetHours >= 7.0 ? 90 : 75);
   const lrDsl =
-    lrMinutes >= 90
-      ? `Warmup\n- 15m 60-70% HR\n\n- 65m 70-77% power, 60-70% HR\n\nCooldown\n- 10m 60-70% HR`
-      : `Warmup\n- 15m 60-70% HR\n\n- 50m 70-77% power, 60-70% HR\n\nCooldown\n- 10m 60-70% HR`;
+    lrMinutes > 25
+      ? `Warmup\n- 15m 60-70% HR\n\n- ${lrMinutes - 25}m 70-77% power, 60-70% HR\n\nCooldown\n- 10m 60-70% HR`
+      : `- ${lrMinutes}m 70-77% power, 60-70% HR`;
 
   // Sesi 0: Senin (Rest)
   const mondaySession: PlannedSessionItem = {
@@ -261,14 +261,14 @@ export function generateWeeklyPlan(input: WeeklyPlanInput): WeeklyPlanResult {
   };
 
   // Sesi 2: Rabu (Easy Aerobic)
-  const wednesdayDsl = `- 45m 60-70% HR`;
+  const wednesdayDsl = `- ${easyMinutesPerSession}m 60-70% HR`;
   const wednesdaySession: PlannedSessionItem = {
     dayOfWeek: "Wednesday",
     date: addDays(startDateMonday, 2),
     time: getTimeForDay("Wednesday"),
     category: "WORKOUT",
     title: "Easy Aerobic Run",
-    durationMinutes: 45,
+    durationMinutes: easyMinutesPerSession,
     workMinutes: 0,
     description: validateWorkoutDsl(wednesdayDsl),
     notes: "Lari santai murni aerobik. Jaga detak jantung <= 155 bpm (HR ceiling).",
@@ -276,14 +276,14 @@ export function generateWeeklyPlan(input: WeeklyPlanInput): WeeklyPlanResult {
 
   // Sesi 3: Kamis (Easy Ngabuburit / Recovery)
   const isThuFasting = fastingDays.includes("Thursday");
-  const thursdayDsl = `- 45m 60-70% HR`;
+  const thursdayDsl = `- ${easyMinutesPerSession}m 60-70% HR`;
   const thursdaySession: PlannedSessionItem = {
     dayOfWeek: "Thursday",
     date: addDays(startDateMonday, 3),
     time: getTimeForDay("Thursday"),
     category: "WORKOUT",
     title: isThuFasting ? "Easy Recovery Run (Ngabuburit)" : "Easy Recovery Run",
-    durationMinutes: 45,
+    durationMinutes: easyMinutesPerSession,
     workMinutes: 0,
     description: validateWorkoutDsl(thursdayDsl),
     notes: isThuFasting
@@ -294,14 +294,14 @@ export function generateWeeklyPlan(input: WeeklyPlanInput): WeeklyPlanResult {
   // Sesi 4: Jumat (Quality 2 atau Easy jika 2 sesi kualitas)
   let fridaySession: PlannedSessionItem;
   if (qualitySessionsCount === 2) {
-    const friEasyDsl = `- 45m 60-70% HR`;
+    const friEasyDsl = `- ${easyMinutesPerSession}m 60-70% HR`;
     fridaySession = {
       dayOfWeek: "Friday",
       date: addDays(startDateMonday, 4),
       time: getTimeForDay("Friday"),
       category: "WORKOUT",
       title: "Easy Aerobic Run (Deload Quality)",
-      durationMinutes: 45,
+      durationMinutes: easyMinutesPerSession,
       workMinutes: 0,
       description: validateWorkoutDsl(friEasyDsl),
       notes: "Digantikan easy run karena menggunakan mode 2 sesi kualitas per minggu (§2.3).",
@@ -371,10 +371,28 @@ Cooldown
   const subThresholdPercentage = Math.round((subThresholdWorkMinutes / totalRunningMinutes) * 1000) / 10;
   const easyPercentage = Math.round((easyMinutes / totalRunningMinutes) * 1000) / 10;
 
+  const isSubTCompliant =
+    qualitySessionsCount === 2
+      ? subThresholdPercentage <= 25
+      : subThresholdPercentage >= 18 && subThresholdPercentage <= 25;
+  const isLrCompliant = lrMinutes >= 60 && lrMinutes <= 90;
+  const isCompliant = isSubTCompliant && isLrCompliant;
+
+  const subTNote =
+    qualitySessionsCount === 2
+      ? `Mode 2 sesi kualitas (deload/pemula): rasio Sub-Threshold ${subThresholdPercentage}% (target standar 20–25% disesuaikan untuk pemulihan).`
+      : isSubTCompliant
+        ? `Rasio Sub-Threshold: ${subThresholdPercentage}% (mematuhi koridor 18–25% NSA).`
+        : `PERINGATAN: Rasio Sub-Threshold ${subThresholdPercentage}% berada di luar koridor 18–25% NSA.`;
+
+  const lrNote = isLrCompliant
+    ? `Long Run: ${lrMinutes} menit (mematuhi plafon 60–90 menit §4.6).`
+    : `PERINGATAN: Long Run ${lrMinutes} menit melanggar plafon aman 60–90 menit (§4.6).`;
+
   const guardrailNotes: string[] = [
-    `Rasio Sub-Threshold: ${subThresholdPercentage}% (mematuhi koridor 20–25% NSA).`,
-    `Rasio Easy Run: ${easyPercentage}% (mematuhi koridor 75–80% NSA).`,
-    `Long Run: ${lrMinutes} menit (mematuhi plafon 75–90 menit §4.6).`,
+    subTNote,
+    `Rasio Easy Run: ${easyPercentage}% (target 75–80% NSA).`,
+    lrNote,
     "Seluruh teks deskripsi latihan menggunakan Teks DSL Intervals.icu yang tervalidasi bersih.",
   ];
 
@@ -389,7 +407,7 @@ Cooldown
     easyPercentage,
     sessions,
     guardrailCompliance: {
-      isCompliant: true,
+      isCompliant,
       notes: guardrailNotes,
     },
   };

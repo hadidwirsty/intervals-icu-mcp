@@ -80,7 +80,7 @@ export function calculateRhrBaseline(
 
   let status: "BALANCED" | "ELEVATED" | "SPIKE_RED_FLAG" | "SUPPRESSED" | undefined;
   if (currentRhr !== undefined) {
-    const referenceAvg = avg7d ?? avg28d;
+    const referenceAvg = avg7d;
     if (currentRhr - referenceAvg > 5 || currentRhr > high + 2) {
       status = "SPIKE_RED_FLAG"; // Red Flag 1: Lonjakan simpatik parah
     } else if (currentRhr > high) {
@@ -103,11 +103,34 @@ export function calculateRhrBaseline(
   };
 }
 
+function getRhrReferenceAvg(rhrBaseline: RhrBaselineRange): number {
+  return rhrBaseline.avg7d ?? rhrBaseline.avg28d ?? rhrBaseline.high;
+}
+
+function isRhrSpike(
+  restingHr: number | undefined,
+  baselineRestingHr: number | undefined,
+  rhrBaseline: RhrBaselineRange | undefined,
+): boolean {
+  if (restingHr === undefined) return false;
+  if (rhrBaseline) {
+    return (
+      restingHr - getRhrReferenceAvg(rhrBaseline) > 5 ||
+      restingHr > rhrBaseline.high + 2
+    );
+  }
+  if (baselineRestingHr !== undefined) {
+    return restingHr - baselineRestingHr > 5;
+  }
+  return false;
+}
+
 export function calculateReadinessScore(input: ReadinessInput): ReadinessOutput {
   const {
     tsb,
     acwr,
     sleepScore,
+    hrv,
     restingHr,
     baselineRestingHr,
     rhrBaseline,
@@ -151,19 +174,31 @@ export function calculateReadinessScore(input: ReadinessInput): ReadinessOutput 
     }
   }
 
-  // Penalti Resting HR: Range Dinamis (seperti HRV) atau Fallback Scalar
-  if (restingHr !== undefined) {
-    if (rhrBaseline) {
-      const referenceAvg = rhrBaseline.avg7d ?? rhrBaseline.avg28d ?? rhrBaseline.high;
-      if (restingHr - referenceAvg > 5 || restingHr > rhrBaseline.high + 2) {
-        baseWellness -= 30; // Red Flag 1 Faris Salman & Garmin
-      } else if (restingHr > rhrBaseline.high) {
-        baseWellness -= 15; // Peringatan: Elevated di atas baseline range normal
-      } else if (restingHr < rhrBaseline.low - 4) {
-        baseWellness -= 10; // Suppressed RHR
+  // Penalti / bonus nilai HRV numerik (ms) jika tersedia
+  let hrvDiagnosticNote = "";
+  if (hrv !== undefined && Number.isFinite(hrv) && hrv > 0) {
+    const roundedHrv = Math.round(hrv);
+    hrvDiagnosticNote = ` (HRV: ${roundedHrv} ms)`;
+    if (!hrvStatus) {
+      if (hrv < 30) {
+        baseWellness -= 15;
+      } else if (hrv < 45) {
+        baseWellness -= 5;
+      } else if (hrv >= 65) {
+        baseWellness += 5;
       }
-    } else if (baselineRestingHr !== undefined && restingHr - baselineRestingHr > 5) {
-      baseWellness -= 30;
+    }
+  }
+
+  // Penalti Resting HR: Range Dinamis (seperti HRV) atau Fallback Scalar
+  const spikeDetected = isRhrSpike(restingHr, baselineRestingHr, rhrBaseline);
+  if (spikeDetected) {
+    baseWellness -= 30; // Red Flag 1 Faris Salman & Garmin
+  } else if (restingHr !== undefined && rhrBaseline) {
+    if (restingHr > rhrBaseline.high) {
+      baseWellness -= 15; // Peringatan: Elevated di atas baseline range normal
+    } else if (restingHr < rhrBaseline.low - 4) {
+      baseWellness -= 10; // Suppressed RHR
     }
   }
 
@@ -177,16 +212,7 @@ export function calculateReadinessScore(input: ReadinessInput): ReadinessOutput 
   }
 
   // Safety cap: Jika terjadi lonjakan RHR parah (Red Flag 1 Faris Salman), cegah rekomendasi GREEN
-  const hasRhrSpike =
-    (rhrBaseline &&
-      restingHr !== undefined &&
-      (restingHr - (rhrBaseline.avg7d ?? rhrBaseline.avg28d ?? rhrBaseline.high) > 5 ||
-        restingHr > rhrBaseline.high + 2)) ||
-    (baselineRestingHr !== undefined &&
-      restingHr !== undefined &&
-      restingHr - baselineRestingHr > 5);
-
-  if (hasRhrSpike && finalScore >= 80) {
+  if (spikeDetected && finalScore >= 80) {
     finalScore = 74; // Turunkan ke status YELLOW
   }
 
@@ -195,13 +221,13 @@ export function calculateReadinessScore(input: ReadinessInput): ReadinessOutput 
 
   if (finalScore >= 80) {
     status = "GREEN";
-    recommendation = "Kondisi fisik & pemulihan optimal (GREEN). Siap untuk sesi intensitas tinggi / Push Day.";
+    recommendation = `Kondisi fisik & pemulihan optimal (GREEN). Siap untuk sesi intensitas tinggi / Push Day.${hrvDiagnosticNote}`;
   } else if (finalScore >= 50) {
     status = "YELLOW";
-    recommendation = "Kondisi fisik sedang (YELLOW). Batasi intensitas ke Zone 2 Aerobic / Easy run.";
+    recommendation = `Kondisi fisik sedang (YELLOW). Batasi intensitas ke Zone 2 Aerobic / Easy run.${hrvDiagnosticNote}`;
   } else {
     status = "RED";
-    recommendation = "Kelelahan tinggi / akumulasi stress (RED). Sangat disarankan deload atau istirahat total.";
+    recommendation = `Kelelahan tinggi / akumulasi stress (RED). Sangat disarankan deload atau istirahat total.${hrvDiagnosticNote}`;
   }
 
   return {

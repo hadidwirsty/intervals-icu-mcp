@@ -127,5 +127,24 @@ describe("calculateReadinessScore with dynamic RHR baseline", () => {
     expect(result.readinessScore).toBeLessThan(80);
     expect(result.status).not.toBe("GREEN");
   });
+
+  it("memproses parameter hrv numerik sehingga memengaruhi skor atau catatan diagnostik", () => {
+    const lowHrv = calculateReadinessScore({
+      tsb: 15,
+      acwr: 1.0,
+      sleepScore: 80,
+      hrv: 20,
+    });
+    const highHrv = calculateReadinessScore({
+      tsb: 15,
+      acwr: 1.0,
+      sleepScore: 80,
+      hrv: 75,
+    });
+
+    expect(lowHrv.readinessScore).toBeLessThan(highHrv.readinessScore);
+    expect(lowHrv.recommendation).toContain("20 ms");
+    expect(highHrv.recommendation).toContain("75 ms");
+  });
 });
 
