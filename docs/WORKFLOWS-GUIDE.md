@@ -54,7 +54,7 @@ graph TD
 - **Cara Kerja**:
   1. Mengambil skor *Body Battery* dan status *HRV* semalam dari `garmin-connect` MCP.
   2. Mengambil metrik kelelahan kronis (*TSB*, *ACWR*, *Sleep Duration*, *Resting HR*) dari `intervals-icu` MCP.
-  3. Menguji 5 Red Flags kelelahan (RHR naik $>5$ bpm, tidur buruk 2 malam, kehilangan motivasi/CNS fatigue, HRV status rendah, Body Battery pagi $<50$).
+  3. Menguji 5 Red Flags kelelahan (RHR naik $>5$ bpm, tidur buruk 2 malam, CNS fatigue, Easy pace terasa berat, serta Garmin Flag: Body Battery bangun $<40$ / HRV `UNBALANCED` atau `LOW` / defisit hidrasi) dan Flag 6 LBP Guard.
   4. Menghasilkan skor komposit pemulihan (0–100%) dan memberikan lampu hijau, kuning, atau merah bagi sesi latihan hari ini.
 
 ### 2. `/lapor-lari` (Post-Workout Evaluation & Telemetry Audit)
