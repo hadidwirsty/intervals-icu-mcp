@@ -196,7 +196,7 @@ Seluruh parameter fisiologis utama atlet diekstrak secara dinamis dari akun Inte
 - **LTHR**: Diekstrak dari `lthr`.
 - **Max HR**: Diekstrak dari `athlete_max_hr` (selalu prioritaskan Max HR aktual terukur).
 - **Resting HR**: Diekstrak dari `icu_resting_hr` / `get_wellness_data.restingHR`.
-- **Berat Badan**: Diekstrak dari `icu_weight` / `get_wellness_data.weight`.
+- **Berat Badan**: Diekstrak dari `icu_weight` / `get_wellness_data.weight` / `garmin_get_weight_data` (`startDate` & `endDate` `YYYY-MM-DD`).
 - **VDOT**: Dihitung via tool `calculate_vdot` dari hasil race atau time trial terkini.
 - **Threshold Pace**: Dihitung dari VDOT atau diekstrak dari profil Intervals.icu.
 - **Panduan Pace & Power Sub-T & Easy**:
@@ -215,9 +215,11 @@ Seluruh parameter fisiologis utama atlet diekstrak secara dinamis dari akun Inte
   - Suhu normal (< 20°C): $\le 70\%$ HRmax.
   - Suhu tropis hangat (20–28°C): Kenaikan toleransi hingga ~74% HRmax diperbolehkan selama Power tetap berada di koridor santai ($\le 77\%$ CP).
 
-### 4 Red Flags Kelelahan (Pemicu Deload Adaptif)
-Jika $\ge 2$ sinyal berikut aktif, segera lakukan *adaptive deload* (potong durasi repetisi 50%):
-1. RHR pagi naik $> 5$ bpm di atas baseline.
+### 5 Red Flags Kelelahan Terpadu (+ Flag 6 LBP Guard)
+Jika $\ge 2$ sinyal berikut aktif, segera lakukan *adaptive deload* (batalkan sesi kualitas, alihkan ke istirahat total atau Easy Recovery $\le 65\%$ CP):
+1. RHR pagi naik $> 5$ bpm di atas baseline (`calculate_rhr_baseline`).
 2. Kualitas tidur buruk 2 malam berturut-turut ($< 70\%$ atau durasi $< 6$ jam).
-3. Kehilangan motivasi lari drastis (kelelahan sistem saraf pusat / CNS).
+3. Motivasi latihan anjlok drastis (kelelahan sistem saraf pusat / CNS).
 4. Easy pace terasa berat pada daya normal ($> 1$ level RPE lebih tinggi).
+5. **Garmin Biometric Red Flag**: Body Battery bangun tidur $< 40$, atau pengisian semalam $< 30$ poin, atau status HRV Garmin `UNBALANCED`/`LOW` 2 malam berturut-turut, atau defisit hidrasi kronis ($< 50\%$ target 2 hari).
+*(Plus **Flag 6 LBP Guard**: bila punggung bawah tegang/LBP, alihkan ke cross-training non-impak `≤ 75%` FTP Sepeda + McGill Big 3.)*

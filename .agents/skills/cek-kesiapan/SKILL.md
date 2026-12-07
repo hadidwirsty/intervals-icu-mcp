@@ -26,7 +26,7 @@ Saat perintah `/cek-kesiapan` dijalankan, lakukan pemanggilan data secara terstr
 4. Panggil MCP tool `garmin_get_hydration_range` dengan `startDate` dan `endDate` (`YYYY-MM-DD`, 3 hari terakhir):
    - Periksa kepatuhan asupan cairan vs target hidrasi harian. Dehidrasi laten ($< 60\%$ target hidrasi) merupakan pemicu fisiologis utama lonjakan RHR dan penurunan drastis HRV semalam.
 5. *(Opsional jika butuh konfirmasi stres / tidur mendalam)*:
-   - Panggil `garmin_get_sleep_summaries_range` atau `garmin_get_daily_summaries_range` (default `mode: "compact"` agar hemat token) dengan `startDate` & `endDate` (`YYYY-MM-DD`) untuk verifikasi kualitas restorasi tidur dan tren stres fisiologis multi-hari.
+   - Panggil `garmin_get_sleep_summaries_range` (`startDate` & `endDate` `YYYY-MM-DD`) atau `garmin_get_daily_summaries_range` (`startDate` & `endDate` `YYYY-MM-DD`, default `mode: "compact"` agar hemat token) untuk verifikasi kualitas restorasi tidur dan tren stres fisiologis multi-hari.
 
 ### Langkah B: Ambil Data Kebugaran & Beban Latihan (Intervals.icu MCP)
 1. Panggil `get_fitness_chart` untuk membaca posisi kebugaran:
@@ -40,7 +40,9 @@ Saat perintah `/cek-kesiapan` dijalankan, lakukan pemanggilan data secara terstr
    - **Baseline Range Dinamis RHR**: Mirip mekanisme *Overnight HRV Baseline* Garmin, hitung rentang normal `[low, high]` bpm berbasis rata-rata bergerak 28 hari (4 minggu) $\pm$ deviasi standar normal.
    - Ekstrak rata-rata 7 Hari (`avg7d`), 4 Minggu (`avg28d`), dan 1 Tahun (`avg1y`).
    - Tentukan status RHR hari ini: `BALANCED` (dalam rentang normal), `ELEVATED` (sedikit di atas batas atas), `SPIKE_RED_FLAG` (melonjak $> 5\text{ bpm}$ di atas rata-rata baseline), atau `SUPPRESSED` (anjlok tidak wajar).
-4. Panggil `get_events` (`startDate` & `endDate` `YYYY-MM-DD` untuk hari ini) dan `get_athlete_profile` untuk membaca agenda sesi terjadwal serta CP / LTHR / Max HR aktif dari Intervals.icu.
+4. Panggil `get_events` (`startDate` & `endDate` `YYYY-MM-DD` untuk hari ini), `get_athlete_profile`, dan (opsional) `get_gear_list` untuk membaca agenda sesi terjadwal, CP / LTHR / Max HR / FTP Sepeda aktif, serta rotasi sepatu aktif dari Intervals.icu.
+5. *(Opsional jika butuh konfirmasi stres / tidur mendalam)*:
+   - Panggil `garmin_get_sleep_summaries_range` (`startDate` & `endDate` `YYYY-MM-DD`) atau `garmin_get_daily_summaries_range` (`startDate` & `endDate` `YYYY-MM-DD`, default `mode: "compact"` agar hemat token) untuk verifikasi kualitas restorasi tidur dan tren stres fisiologis multi-hari.
 
 ### Langkah C: Hitung Skor Kesiapan Komposit Terpadu (Dual-Engine Readiness)
 Panggil MCP tool `calculate_readiness_score` dengan parameter terpadu:
@@ -48,7 +50,7 @@ Panggil MCP tool `calculate_readiness_score` dengan parameter terpadu:
 - `acwr`: rasio ATL / CTL.
 - `sleepScore`: skor kualitas tidur dari Garmin / Intervals.icu (skala 0–100).
 - `bodyBattery`: level Garmin Body Battery bangun tidur / terkini (0–100).
-- `hrvStatus`: status resmi HRV semalam (`BALANCED`, `UNBALANCED`, atau `LOW`).
+- `hrvStatus`: status resmi HRV semalam **hanya jika nilainya `"BALANCED"`, `"UNBALANCED"`, atau `"LOW"`** *(abaikan/jangan kirim field `hrvStatus` bila Garmin mengembalikan `"NONE"`, karena Zod hanya mengizinkan 3 enum tersebut)*.
 - `restingHr`: Resting HR sensor Garmin hari ini.
 - `rhrBaseline`: objek rentang baseline dinamis RHR `{ low, high, avg7d, avg28d, avg1y }`. *(Jangan lagi gunakan angka statis hardcoded!)*
 

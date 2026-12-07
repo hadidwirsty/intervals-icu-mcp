@@ -56,7 +56,7 @@ Dilakukan setiap pagi sebelum melangkah keluar pintu rumah:
 
 ## 3. Format Output Panduan (/panduan-kekuatan)
 
-Sajikan panduan latihan kekuatan dalam Bahasa Indonesia dengan format berikut:
+Sajikan panduan latihan kekuatan dalam Bahasa Indonesia dengan mengambil berat badan terkini secara dinamis via `get_wellness_data` (`weight`), `get_athlete_profile`, atau `garmin_get_weight_data` (`startDate` & `endDate` `YYYY-MM-DD`):
 
 ```markdown
 # 🏋️ Panduan Latihan Kekuatan & Stabilitas Tulang Belakang

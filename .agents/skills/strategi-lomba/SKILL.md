@@ -28,7 +28,8 @@ Tentukan status lomba ke dalam hierarki:
   1. `get_athlete_profile` → ekstrak **Critical Power (`ftp`)** dan profil HR.
   2. `get_fitness_chart` (`startDate` 90 hari lalu & `endDate` hari ini `YYYY-MM-DD`) → ekstrak **`ctl`** dan **`tsb`** terkini.
   3. `get_wellness_data` → ekstrak **`weight`** (kg) terkini.
-  4. `calculate_vdot` (jika skor **VDOT** belum diberikan langsung oleh atlet).
+  4. `get_gear_list` → pilih sepatu race day aktif.
+  5. `calculate_vdot` (jika skor **VDOT** belum diberikan langsung oleh atlet).
 - Panggil MCP tool `predict_race_time` dengan parameter `vdot`, `targetDistanceKm` (misal `10`), `ctl`, dan `tsb` dari langkah di atas.
 - Terapkan penalti iklim tropis/panas ($+3\text{ s/d }+5\%$ waktu tempuh untuk suhu $> 28^\circ\text{C}$).
 
@@ -37,19 +38,11 @@ Tentukan status lomba ke dalam hierarki:
   - **Full Taper (A-Taper 10–14 Hari)**: Volume mingguan turun 20–40%, namun **frekuensi hari lari tetap dipertahankan** agar sistem neuromuskular tetap terstimulasi. Potong durasi repetisi kerja menjadi setengahnya (misal Sub-T $6 \times 6'$ menjadi $6 \times 3'$, *strides* $10\times$ menjadi $5\times$).
   - **Mini Taper (B-Taper 4–6 Hari)**: Hilangkan interval VO2max keras dan kurangi volume 15%.
 
-### Tahap 4: Strategi Pacing Berbasis Critical Power (% CP Dinamis)
-Hitung target Watt masing-masing segmen secara dinamis dari **CP aktif `get_athlete_profile`**:
-1. **Fase Awal (KM 1 – 3) — Konservatif**: Daya **$85\% - 88\%$ CP**. Mencegah lonjakan asam laktat akibat euforia start.
-2. **Fase Jelajah (KM 4 – 8) — Ambang Stabil**: Daya **$88\% - 92\%$ CP**. Menjaga efisiensi ritme dan pernapasan ritmis.
-3. **Fase Akhir (KM 9 – 10) — Negative Split Finish Kick**: Daya **$93\% - 98\%$ CP**. Menghabiskan sisa glikogen menuju garis finish.
-
-### Tahap 5: Protokol Nutrisi Gel Energi & Hidrasi Tropis
+### Tahap 4 & 5: Pacing Split Dinamis, Nutrisi Gel Energi & Hidrasi Tropis
 - Panggil MCP tool `calculate_race_fueling` dengan `raceDistanceKm`, `predictedTimeMinutes` (dari `predict_race_time`), `athleteWeightKg` (dari `get_wellness_data`), `temperatureCelsius`, `relativeHumidityPct`, `criticalPowerWatts` (dari `get_athlete_profile`), dan `vdot`:
-  - **Produk Gel Energi**: Pilihan atlet (contoh: 30g karbohidrat per sachet, rasio Maltodekstrin : Dextrose/Fruktosa ramah lambung).
-  - **Jadwal Asupan**:
-    - *Gel 1*: Menit ke-0 (15 menit sebelum start bersama 150 ml air).
-    - *Gel 2* (Untuk lari $> 45$ menit): Menit ke-40–45 di *water station*.
-  - **Hidrasi Tropis**: 100–150 ml air dingin/isotonic setiap 2–2.5 km (hindari overhidrasi/hiponatremia).
+  - **Strategi Pacing (`pacingStrategy`)**: Ambil langsung pembagian segmen lintasan, target pace, serta target `% CP` dan Watt dari output `calculate_race_fueling` (disesuaikan otomatis untuk 5K, 10K, HM, FM, atau jarak kustom).
+  - **Jadwal Gel Dinamis (`gelSchedule` & `totalGelsNeeded`)**: Ikuti jumlah sachet dan waktu konsumsi tepat sesuai output `calculate_race_fueling` berbasis durasi/jarak lomba (misal ~1 sachet untuk 5K, ~2 sachet untuk 10K, ~4 sachet untuk HM, ~6 sachet untuk FM).
+  - **Hidrasi Tropis (`hydrationPlan`)**: Sesuaikan target cairan per pos (100–150 ml dingin/isotonik per water station) dengan rekomendasi laju keringat dan batas hiponatremia dari `calculate_race_fueling`.
 
 ---
 
@@ -82,18 +75,20 @@ Sajikan strategi perlombaan dalam Bahasa Indonesia dengan format berikut:
 
 ---
 
-### 3. Matriks Pacing Berbasis Daya
+### 3. Matriks Pacing Berbasis Daya (Dari `calculate_race_fueling`)
 | Segmen Lomba | Target Pace | Target Daya (% CP) | Instruksi Taktis & Mental |
 | :--- | :---: | :---: | :--- |
-| **KM 1 – 3** | [X:XX – X:XX /km] | **[0.85–0.88 * CP] W** (85–88%) | Tahan ego di tengah kerumunan start. |
-| **KM 4 – 8** | [X:XX – X:XX /km] | **[0.88–0.92 * CP] W** (88–92%) | Ritme jelajah stabil, jaga postur tegak. |
-| **KM 9 – 10**| [X:XX – X:XX /km] | **[0.93–0.98 * CP] W** (93–98%) | Buka langkah progresif, maksimalkan efisiensi energi. |
+| **[Segmen 1 dari MCP]** | [paceRangeFormatted] | **[Min – Max] W** ([% CP]) | [focus dari `pacingStrategy`] |
+| **[Segmen 2 dari MCP]** | [paceRangeFormatted] | **[Min – Max] W** ([% CP]) | [focus dari `pacingStrategy`] |
+| **[Segmen 3 dari MCP]** | [paceRangeFormatted] | **[Min – Max] W** ([% CP]) | [focus dari `pacingStrategy`] |
 
 ---
 
-### 4. Jadwal Nutrisi Gel Energi & Hidrasi
-- **H-2 Jam Pra-Start**: Sarapan karbohidrat mudah cerna (roti tawar/pisang) + 400 ml air.
-- **H-15 Menit Pra-Start**: **Gel Energi Sachet 1 (30g Karbo)** + 150 ml air.
-- **Menit Ke-40–45**: **Gel Energi Sachet 2 (30g Karbo)** di pos hidrasi.
-- **Setiap Water Station (2–2.5 km)**: 2–3 teguk kecil air/isotonik secara teratur.
+### 4. Jadwal Nutrisi Gel Energi & Hidrasi (Dari `calculate_race_fueling`)
+- **H-2 Jam Pra-Start**: Sarapan karbohidrat mudah cerna + cairan sesuai `hydrationPlan`.
+- **Total Kebutuhan Gel**: **[totalGelsNeeded] Sachet ([totalCarbsGrams]g Karbo)**
+- **Jadwal Gel Dinamis**:
+  - *Pra-Start (T-15m)*: **[Gel 1 dari `gelSchedule`]** + 150 ml air.
+  - *Selama Lomba*: **[Jadwal Gel 2..N dari `gelSchedule` sesuai durasi/jarak]**.
+- **Setiap Water Station**: Minum teratur sesuai estimasi `hydrationPlan` (cegah dehidrasi & hiponatremia).
 ```

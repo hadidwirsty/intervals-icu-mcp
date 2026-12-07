@@ -14,7 +14,7 @@ Skill ini adalah **pusat komando perencanaan sepekan (*One-Stop Weekly Engine*)*
 Saat perintah `/jadwal-minggu` dijalankan:
 
 ### Tahap 1: Hitung Anggaran Jarak (*Weekly Budgeting*)
-1. Panggil `get_athlete_profile` (ekstrak CP, Max HR, LTHR terkini) dan `get_activities` dengan `startDate`, `endDate` (`YYYY-MM-DD`), dan `limit: 200` (karena default `limit` adalah `10`) untuk rentang 42 hari terakhir dan 90 hari terakhir.
+1. Panggil `get_athlete_profile` (ekstrak CP, Max HR, LTHR terkini), `get_gear_list` (rotasi sepatu aktif), dan `get_activities` dengan `startDate`, `endDate` (`YYYY-MM-DD`), dan `limit: 200` (karena default `limit` adalah `10`) untuk rentang 42 hari terakhir dan 90 hari terakhir.
 2. Hitung budget melalui MCP tool `calculate_weekly_budget` (`mode: "distance"`, `avgDailyLoad` = rata-rata km/hari 42 hari, `targetRampPct`: `3`–`8`, `ninetyDayMaxLrKm` = LR terjauh 90 hari) — atau `mode: "duration"` (`targetHours`, `qualitySessionsCount`):
    - **Rata-rata Jarak Harian 42 Hari** ($\text{km/hari}$).
    - **Baseline Mingguan**: $\text{Rata-rata 42 Hari} \times 7\text{ hari}$.
@@ -31,7 +31,7 @@ Tentukan apakah minggu ini berada pada:
 - 🔵 **Minggu 1: Baseline (0%)** — Membiasakan tubuh dengan kapasitas baru.
 - 🟢 **Minggu 2: Build Pertama (+5%)** — Progresi volume aman.
 - 🟢 **Minggu 3: Build Kedua (+5% s/d +8%)** — Akumulasi jika pemulihan prima.
-- 🔵 **Minggu 4: Deload (-10% dari Baseline)** — Pemulihan aktif (potong workout 50%, LR -15%).
+- 🔵 **Minggu 4: Deload Adaptif (-10% s.d. -25% dari Baseline)** — Pemulihan aktif (potong durasi kerja Sub-T ~50% dan pertahankan frekuensi hari lari).
 
 ### Tahap 3: Susun Tata Letak Jadwal Mingguan (5 Hari Lari)
 Terapkan **3 Aturan Emas Tata Letak Jadwal Faris Salman**:
@@ -45,12 +45,12 @@ Contoh Tata Letak Jadwal Mingguan Standar:
 - **Selasa**: Sesi Kualitas Sub-Threshold (Pagi) + Strength Training Penuh 22–25m (Sore).
 - **Rabu**: Easy Aerobic Run Santai (Pagi) — Sepatu: Daily Cushion Trainer.
 - **Kamis**: Istirahat Total (*Rest Day*).
-- **Jumat**: Sesi Kualitas Sub-Threshold Pendek + Strides (Pagi) + Strength Training Penuh 22–25m (Sore).
-- **Sabtu**: Easy Shakeout Run Santai (Pagi) — Sepatu: Recovery Cushion / Natural Footwear.
+- **Jumat**: Sesi Kualitas Sub-Threshold Pendek (Pagi) + Strength Training Penuh 22–25m (Sore).
+- **Sabtu**: Easy Shakeout Run Santai (Pagi) $\rightarrow$ Simpan, lalu *Split Activity Strides* 5x 12–15s (r: 45–60s walk pasif) — Sepatu: Recovery Cushion / Natural Footwear.
 - **Minggu**: Long Aerobic Run Pure Easy (Pagi) — Sepatu: Daily Cushion / Max Cushion.
 
 ### Tahap 4: Penerbitan ke Kalender Intervals.icu
-*(Opsional: panggil `generate_weekly_plan` dengan `startDateMonday`, `targetHours`, `qualitySessionsCount` untuk menghasilkan kerangka draf Teks DSL; catatan: `generate_weekly_plan` menghasilkan tata letak 6 hari lari termasuk Kamis Easy Recovery Run, sedangkan layout default di Tahap 3 memakai 5 hari lari dengan Kamis Rest Total — sesuaikan draf dengan preferensi hari lari atlet sebelum terbit).* Tawarkan draf tabel jadwal kepada atlet. Jika disetujui, panggil MCP tool `create_running_workout` (`name`, `description` Teks DSL, `startDate` `YYYY-MM-DD`, opsional `startTime` `HH:MM`, `workoutType: "Run"`) untuk masing-masing hari guna menerbitkan sesi ke kalender atlet.
+*(Opsional: panggil `generate_weekly_plan` dengan `startDateMonday`, `targetHours`, `qualitySessionsCount` untuk kerangka draf; catatan: `generate_weekly_plan` menghasilkan tata letak 6 hari lari serta Teks DSL `% power, % HR` — sebelum memanggil `create_running_workout`, sesuaikan ke pola **5 hari lari** dengan Kamis Rest Total dan konversi langkah DSL ke **Pure Pace Only (`% pace`)** dari `calculate_pace_zones` / `calculate_nsa_matrix`).* Tawarkan draf tabel jadwal kepada atlet. Jika disetujui, panggil MCP tool `create_running_workout` (`name`, `description` Teks DSL, `startDate` `YYYY-MM-DD`, opsional `startTime` `HH:MM`, `workoutType: "Run"`) untuk masing-masing hari guna menerbitkan sesi ke kalender atlet.
 
 ---
 
@@ -59,11 +59,11 @@ Contoh Tata Letak Jadwal Mingguan Standar:
 Gunakan batas nilai resmi berikut saat merancang deskripsi sesi (ekstrak CP aktif via `get_athlete_profile` dan target pace dari `calculate_nsa_matrix`):
 - **Easy Run**: Daya $\le 77\% - 80\%$ CP | HR $\le \text{HR}_{\max} - 50\text{ bpm}$ | RPE 2–3.
 - **Long Run**: Daya $\le 75\%$ CP | HR $\le \text{AeT} - 5\text{ bpm}$ | RPE 3.
-- **Sub-Threshold (Copeland)**: Daya **$85\% - 95\%$ CP** | HR $< \text{AnT} - 10\text{ bpm}$ | RPE 5–6.
+- **Sub-Threshold (Copeland)**: Daya **$85\% - 95\%$ CP** *(opsi `calculate_nsa_matrix` 3m/1m dapat mencapai 96–99% CP dengan RPE ketat 5–6)* | HR $< 87\text{--}91\%$ LTHR | RPE 5–6.
   - *Fast (3–4m / Card A)*: Pace dari `calculate_nsa_matrix` (5–10s/km lebih lambat dari Threshold) | Jeda Istirahat: 30–60 detik jalan santai.
   - *Medium (4–6m / Card B)*: Pace dari `calculate_nsa_matrix` (10–15s/km lebih lambat dari Threshold) | Jeda Istirahat: 60–90 detik jalan santai.
   - *Long (10–12m / Card C)*: Pace dari `calculate_nsa_matrix` (15–25s/km lebih lambat dari Threshold) | Jeda Istirahat: 90–120 detik jalan santai.
-- **Strides**: 4–6 repetisi akselerasi 15–20 detik dengan istirahat penuh 45–60 detik.
+- **Strides (Split Activity Sabtu)**: 5 repetisi akselerasi 12–15 detik dengan istirahat penuh 45–60 detik jalan/berdiri pasif (dipisah dari aktivitas Easy Shakeout).
 
 ---
 
@@ -94,16 +94,16 @@ Sajikan rancangan jadwal sepekan dalam Bahasa Indonesia dengan format berikut:
 | **Selasa** | Sub-Threshold (Card A/B) + ST | [XX mnt] | 85–95% CP (RPE 5–6) | Fast / Plated Trainer | ST Sore: Stabilitas Inti + Kaki |
 | **Rabu** | Easy Aerobic Base | [XX mnt] | ≤ 77% CP (HR Santai) | Daily Cushion Trainer | Lolos Talk Test penuh |
 | **Kamis** | Istirahat Total (*Rest*) | — | — | — | Jeda pemulihan tengah pekan |
-| **Jumat** | Short Sub-T + Strides + ST | [XX mnt] | 85–95% CP + Strides | Fast Trainer / Speed Shoe | ST Sore: Rantai Kinetik + Core |
-| **Sabtu** | Easy Recovery / Shakeout | [XX mnt] | ≤ 70% CP (RPE 2) | Max Cushion / Natural | Sangat santai |
-| **Minggu**| Long Aerobic Run | [XX mnt] | ≤ 75% CP (Zona Base) | Daily / Max Cushion | Durasi bertahap, no drift |
+| **Jumat** | Short Sub-T + ST | [XX mnt] | 85–95% CP | [Sepatu Sub-T / Speed dari `get_gear_list`] | ST Sore: Rantai Kinetik + Core |
+| **Sabtu** | Shakeout + Split Strides | [XX mnt] + 5x 12–15s | ≤ 72% HRmax (Zona 1, RPE 2) | [Sepatu Recovery dari `get_gear_list`] | Simpan Shakeout dulu, lalu Strides terpisah |
+| **Minggu**| Long Aerobic Run | [XX mnt] | ≤ 75% CP (Zona Base) | [Sepatu Long Easy dari `get_gear_list`] | Durasi bertahap, no drift |
 
 ---
 
-### 3. Distribusi Intensitas (Bakken 3-Zone TID)
-- 🟢 **Easy & Long Aerobic (Zone 1)**: **[XX]%** (Target: 70–80%)
-- 🟡 **Sub-Threshold (Zone 2)**: **[XX]%** (Target: 20–30%)
-- 🔴 **Strides / Neuromuscular (Zone 3)**: **[XX]%** (Target: 1–5%)
+### 3. Distribusi Durasi Intensitas (Norwegian Singles 75/25)
+- 🟢 **Easy & Long Aerobic**: **[XX]%** (Target: 75–80%)
+- 🟡 **Sub-Threshold Quality**: **[XX]%** (Target: 20–25%, bergeser ke 20–22% pada volume tinggi)
+- 🔴 **Strides / Neuromuscular (Split Activity)**: **[XX]%** (Opsional, < 5%)
 
 ---
 
