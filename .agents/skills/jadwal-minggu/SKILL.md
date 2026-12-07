@@ -14,7 +14,7 @@ Skill ini adalah **pusat komando perencanaan sepekan (*One-Stop Weekly Engine*)*
 Saat perintah `/jadwal-minggu` dijalankan:
 
 ### Tahap 1: Hitung Anggaran Jarak (*Weekly Budgeting*)
-1. Panggil `get_activities` dengan `startDate`, `endDate` (`YYYY-MM-DD`), dan `limit: 200` (karena default `limit` adalah `10`) untuk rentang 42 hari terakhir dan 90 hari terakhir.
+1. Panggil `get_athlete_profile` (ekstrak CP, Max HR, LTHR terkini) dan `get_activities` dengan `startDate`, `endDate` (`YYYY-MM-DD`), dan `limit: 200` (karena default `limit` adalah `10`) untuk rentang 42 hari terakhir dan 90 hari terakhir.
 2. Hitung budget melalui MCP tool `calculate_weekly_budget` (`mode: "distance"`, `avgDailyLoad` = rata-rata km/hari 42 hari, `targetRampPct`: `3`–`8`, `ninetyDayMaxLrKm` = LR terjauh 90 hari) — atau `mode: "duration"` (`targetHours`, `qualitySessionsCount`):
    - **Rata-rata Jarak Harian 42 Hari** ($\text{km/hari}$).
    - **Baseline Mingguan**: $\text{Rata-rata 42 Hari} \times 7\text{ hari}$.
@@ -50,19 +50,19 @@ Contoh Tata Letak Jadwal Mingguan Standar:
 - **Minggu**: Long Aerobic Run Pure Easy (Pagi) — Sepatu: Daily Cushion / Max Cushion.
 
 ### Tahap 4: Penerbitan ke Kalender Intervals.icu
-*(Opsional: panggil `generate_weekly_plan` dengan `startDateMonday`, `targetHours`, `qualitySessionsCount` untuk menghasilkan kerangka draf Teks DSL).* Tawarkan draf tabel jadwal kepada atlet. Jika disetujui, panggil MCP tool `create_running_workout` (`name`, `description` Teks DSL, `startDate` `YYYY-MM-DD`, opsional `startTime` `HH:MM`, `workoutType: "Run"`) untuk masing-masing hari guna menerbitkan sesi ke kalender atlet.
+*(Opsional: panggil `generate_weekly_plan` dengan `startDateMonday`, `targetHours`, `qualitySessionsCount` untuk menghasilkan kerangka draf Teks DSL; catatan: `generate_weekly_plan` menghasilkan tata letak 6 hari lari termasuk Kamis Easy Recovery Run, sedangkan layout default di Tahap 3 memakai 5 hari lari dengan Kamis Rest Total — sesuaikan draf dengan preferensi hari lari atlet sebelum terbit).* Tawarkan draf tabel jadwal kepada atlet. Jika disetujui, panggil MCP tool `create_running_workout` (`name`, `description` Teks DSL, `startDate` `YYYY-MM-DD`, opsional `startTime` `HH:MM`, `workoutType: "Run"`) untuk masing-masing hari guna menerbitkan sesi ke kalender atlet.
 
 ---
 
 ## 2. Parameter Zona Daya & Formula Sesi Lari (% CP)
 
-Gunakan batas nilai resmi berikut saat merancang deskripsi sesi (ekstrak CP aktif via `get_athlete_profile`):
+Gunakan batas nilai resmi berikut saat merancang deskripsi sesi (ekstrak CP aktif via `get_athlete_profile` dan target pace dari `calculate_nsa_matrix`):
 - **Easy Run**: Daya $\le 77\% - 80\%$ CP | HR $\le \text{HR}_{\max} - 50\text{ bpm}$ | RPE 2–3.
 - **Long Run**: Daya $\le 75\%$ CP | HR $\le \text{AeT} - 5\text{ bpm}$ | RPE 3.
 - **Sub-Threshold (Copeland)**: Daya **$85\% - 95\%$ CP** | HR $< \text{AnT} - 10\text{ bpm}$ | RPE 5–6.
-  - *Fast (3–4m / Card A)*: Pace 6:20 – 6:25 /km | Jeda Istirahat: 30–60 detik jalan santai.
-  - *Medium (4–6m / Card B)*: Pace 6:25 – 6:30 /km | Jeda Istirahat: 60–90 detik jalan santai.
-  - *Long (10–12m / Card C)*: Pace 6:30 – 6:40 /km | Jeda Istirahat: 90–120 detik jalan santai.
+  - *Fast (3–4m / Card A)*: Pace dari `calculate_nsa_matrix` (5–10s/km lebih lambat dari Threshold) | Jeda Istirahat: 30–60 detik jalan santai.
+  - *Medium (4–6m / Card B)*: Pace dari `calculate_nsa_matrix` (10–15s/km lebih lambat dari Threshold) | Jeda Istirahat: 60–90 detik jalan santai.
+  - *Long (10–12m / Card C)*: Pace dari `calculate_nsa_matrix` (15–25s/km lebih lambat dari Threshold) | Jeda Istirahat: 90–120 detik jalan santai.
 - **Strides**: 4–6 repetisi akselerasi 15–20 detik dengan istirahat penuh 45–60 detik.
 
 ---

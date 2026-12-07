@@ -23,8 +23,13 @@ Tentukan status lomba ke dalam hierarki:
 > **Peringatan Keras Joe Friel: *"Letting Ego Disrupt Periodization"***
 > Dilarang mendaftar dengan niat C-Race lalu terpancing ego menjadi *all-out* seperti A-Race di tengah lintasan. Hal ini memicu kerusakan otot tak terencana dan merusak seluruh siklus periodisasi tahunan!
 
-### Tahap 2: Prediksi Waktu Tempuh & Penyesuaian Beban
-- Panggil MCP tool `predict_race_time` dengan parameter `vdot` (20–90, dapat dihitung via `calculate_vdot`), `targetDistanceKm` (misal `10`), `ctl`, dan `tsb` saat ini.
+### Tahap 2: Pengambilan Baseline MCP, Prediksi Waktu Tempuh & Penyesuaian Beban
+- Ambil profil fisiologis dan kebugaran terkini langsung dari MCP:
+  1. `get_athlete_profile` → ekstrak **Critical Power (`ftp`)** dan profil HR.
+  2. `get_fitness_chart` (`startDate` 90 hari lalu & `endDate` hari ini `YYYY-MM-DD`) → ekstrak **`ctl`** dan **`tsb`** terkini.
+  3. `get_wellness_data` → ekstrak **`weight`** (kg) terkini.
+  4. `calculate_vdot` (jika skor **VDOT** belum diberikan langsung oleh atlet).
+- Panggil MCP tool `predict_race_time` dengan parameter `vdot`, `targetDistanceKm` (misal `10`), `ctl`, dan `tsb` dari langkah di atas.
 - Terapkan penalti iklim tropis/panas ($+3\text{ s/d }+5\%$ waktu tempuh untuk suhu $> 28^\circ\text{C}$).
 
 ### Tahap 3: Penyusunan Jadwal Tapering (*A/B/C Taper Plan*)
@@ -32,14 +37,14 @@ Tentukan status lomba ke dalam hierarki:
   - **Full Taper (A-Taper 10–14 Hari)**: Volume mingguan turun 20–40%, namun **frekuensi hari lari tetap dipertahankan** agar sistem neuromuskular tetap terstimulasi. Potong durasi repetisi kerja menjadi setengahnya (misal Sub-T $6 \times 6'$ menjadi $6 \times 3'$, *strides* $10\times$ menjadi $5\times$).
   - **Mini Taper (B-Taper 4–6 Hari)**: Hilangkan interval VO2max keras dan kurangi volume 15%.
 
-### Tahap 4: Strategi Pacing Berbasis Critical Power (% CP)
-Bagi lintasan ke dalam 3 pita strategi daya:
+### Tahap 4: Strategi Pacing Berbasis Critical Power (% CP Dinamis)
+Hitung target Watt masing-masing segmen secara dinamis dari **CP aktif `get_athlete_profile`**:
 1. **Fase Awal (KM 1 – 3) — Konservatif**: Daya **$85\% - 88\%$ CP**. Mencegah lonjakan asam laktat akibat euforia start.
 2. **Fase Jelajah (KM 4 – 8) — Ambang Stabil**: Daya **$88\% - 92\%$ CP**. Menjaga efisiensi ritme dan pernapasan ritmis.
 3. **Fase Akhir (KM 9 – 10) — Negative Split Finish Kick**: Daya **$93\% - 98\%$ CP**. Menghabiskan sisa glikogen menuju garis finish.
 
 ### Tahap 5: Protokol Nutrisi Gel Energi & Hidrasi Tropis
-- Panggil MCP tool `calculate_race_fueling` dengan `raceDistanceKm`, `predictedTimeMinutes`, `athleteWeightKg`, `temperatureCelsius`, `relativeHumidityPct`, `criticalPowerWatts`, dan `vdot`:
+- Panggil MCP tool `calculate_race_fueling` dengan `raceDistanceKm`, `predictedTimeMinutes` (dari `predict_race_time`), `athleteWeightKg` (dari `get_wellness_data`), `temperatureCelsius`, `relativeHumidityPct`, `criticalPowerWatts` (dari `get_athlete_profile`), dan `vdot`:
   - **Produk Gel Energi**: Pilihan atlet (contoh: 30g karbohidrat per sachet, rasio Maltodekstrin : Dextrose/Fruktosa ramah lambung).
   - **Jadwal Asupan**:
     - *Gel 1*: Menit ke-0 (15 menit sebelum start bersama 150 ml air).

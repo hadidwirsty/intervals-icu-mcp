@@ -63,7 +63,7 @@ graph TD
   1. Mengambil detail aktivitas, split lap/interval, dan telemetri detik-per-detik (*watts*, *heart rate*, *cadence*, *velocity*).
   2. Mengaudit kepatuhan ambang batas *Sub-Threshold* Copeland (% CP) dan memastikan jeda istirahat dilakukan secara pasif (jalan santai/berdiri).
   3. Menghitung stabilitas kardiovaskular melalui *Aerobic Decoupling* / *Cardiac Drift* ($< 5\%$ target ideal).
-  4. Memberikan umpan balik langsung ke aktivitas kalender Intervals.icu via `add_activity_message`.
+  4. Menyajikan laporan analisis pasca-sesi terstruktur (serta opsi menambahkan umpan balik ke aktivitas di Intervals.icu via `add_activity_message` bila diminta).
 
 ### 3. `/jadwal-minggu` (Weekly Periodization & DSL Publishing)
 - **Kapan Digunakan**: Setiap hari Minggu sore/malam untuk menyusun agenda sepekan ke depan.

@@ -34,7 +34,7 @@ Saat perintah `/lapor-lari` dijalankan:
    - **Komparasi Head-to-Head (`garmin_compare_activities`)**: Jika sesi ini merupakan pengulangan dari sesi sebelumnya (misal Sub-Threshold mingguan atau rute lari rutin), panggil tool ini (`activityIdA`, `activityIdB`) untuk membandingkan delta pace, delta detak jantung, delta kadens, dan perubahan *Efficiency Factor* ($EF = \text{Speed}/\text{HR}$).
    - **Audit Rekor Terbaik (`garmin_get_personal_records`)**: Panggil dengan default `maxActivities: 1000` (tanpa membatasi `limit` kecil agar pemindaian riwayat penuh tidak terpotong; periksa flag `truncated`) untuk mengecek apakah sesi hari ini memecahkan Best Effort baru (1K, 5K, 10K, HM, FM, atau Longest Run).
    - **Bedah Jendela Waktu Khusus (`garmin_analyze_activity_window`)**: Jika sesi lari melibatkan blok repetisi Sub-Threshold panjang (misal Card C 10–12 menit) atau ingin mengevaluasi *pacing execution* segmen tertentu (misal segmen 5K kedua dalam 10K / Long Run), panggil tool ini dengan `startOffsetSeconds` dan `durationSeconds`. Dapatkan distribusi waktu zona HR terbobot (profil `RUNNING`), unrecorded pause seconds, serta segmentasi internal (3 sub-segmen) untuk mendeteksi *pace fading* atau lonjakan drift HR di dalam blok kerja.
-   - **Audit Rehidrasi Pasca-Lari (`garmin_get_hydration_range`)**: Panggil data hidrasi hari ini untuk memeriksa asupan cairan aktual vs target harian pasca-latihan guna mencegah defisit cairan berkepanjangan.
+   - **Audit Rehidrasi Pasca-Lari (`garmin_get_hydration_range`)**: Panggil data hidrasi dengan parameter wajib `startDate` & `endDate` (`YYYY-MM-DD`, tanggal hari ini) untuk memeriksa asupan cairan aktual vs target harian pasca-latihan guna mencegah defisit cairan berkepanjangan.
 
 ---
 
@@ -89,7 +89,7 @@ Sajikan hasil analisis pasca-lari dalam Bahasa Indonesia dengan format berikut:
 ### 2. Analisis Efisiensi Aerobik & Cardiac Drift (Dual-Engine Cross-Validation)
 - **Aerobic Decoupling (Intervals.icu)**: **[+/-X.XX]%** ($EF_1$: [X.XXX] vs $EF_2$: [X.XXX])
 - **Aerobic Decoupling (Garmin Native Stream)**: **[+/-X.XX]%** (Keandalan: [HIGH / MEDIUM / LOW] | Jeda Rekaman Ditangani)
-- **Status Mesin Aerobik**: [🟢 Lolos Standar Emas (< 5%) / 🟡 Drift Ringan (5–7%) / 🔴 Drift Berat (> 7%)]
+- **Status Mesin Aerobik**: [🟢 Sangat Stabil (< 3.5%) / 🟢 Optimal (3.5–5.0%) / 🔴 Terjadi Drift Signifikan (> 5.0%)]
 - **Komentar Biologis**: [Analisis apakah mesin stabil atau mengalami dehidrasi/glikogen menipis].
 
 ---

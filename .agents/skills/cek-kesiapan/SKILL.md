@@ -40,6 +40,7 @@ Saat perintah `/cek-kesiapan` dijalankan, lakukan pemanggilan data secara terstr
    - **Baseline Range Dinamis RHR**: Mirip mekanisme *Overnight HRV Baseline* Garmin, hitung rentang normal `[low, high]` bpm berbasis rata-rata bergerak 28 hari (4 minggu) $\pm$ deviasi standar normal.
    - Ekstrak rata-rata 7 Hari (`avg7d`), 4 Minggu (`avg28d`), dan 1 Tahun (`avg1y`).
    - Tentukan status RHR hari ini: `BALANCED` (dalam rentang normal), `ELEVATED` (sedikit di atas batas atas), `SPIKE_RED_FLAG` (melonjak $> 5\text{ bpm}$ di atas rata-rata baseline), atau `SUPPRESSED` (anjlok tidak wajar).
+4. Panggil `get_events` (`startDate` & `endDate` `YYYY-MM-DD` untuk hari ini) dan `get_athlete_profile` untuk membaca agenda sesi terjadwal serta CP / LTHR / Max HR aktif dari Intervals.icu.
 
 ### Langkah C: Hitung Skor Kesiapan Komposit Terpadu (Dual-Engine Readiness)
 Panggil MCP tool `calculate_readiness_score` dengan parameter terpadu:
@@ -103,9 +104,9 @@ Sajikan hasil analisis secara rapi dalam Bahasa Indonesia dengan format berikut:
 | Parameter Garmin | Nilai Terkini | Status & Ambang | Interpretasi Fisiologis |
 | :--- | :---: | :---: | :--- |
 | **Body Battery™** | **[XX] / 100** | [Tinggi/Sedang/Rendah] | Charged: +[XX] | Drained: -[XX] |
-| **Status HRV Semalam** | **[BALANCED / UNBALANCED]** | [XX] ms (Base: [XX–XX]) | [Keseimbangan sistem saraf otonom] |
+| **Status HRV Semalam** | **[BALANCED / UNBALANCED / LOW]** | [XX] ms (Base: [XX–XX]) | [Keseimbangan sistem saraf otonom] |
 | **Tingkat Stres Harian** | **[XX] / 100** | [Rendah / Sedang / Tinggi] | Rata-rata beban stres fisiologis Garmin |
-| **Resting HR Sensor** | **[XX] bpm** | Base: [XX–XX] bpm (7d: [X], 4w: [Y], 1y: [Z]) | Status: [BALANCED / ELEVATED / RED FLAG] |
+| **Resting HR Sensor** | **[XX] bpm** | Base: [XX–XX] bpm (7d: [X], 4w: [Y], 1y: [Z]) | Status: [BALANCED / ELEVATED / SPIKE_RED_FLAG / SUPPRESSED] |
 | **Status Hidrasi (3-Hari)**| **[XXX] ml** ([XX]% target) | Target: [XXX] ml | Keseimbangan cairan & pemulihan otonom |
 | **Beban Langkah 7-Hari** | **[XX.XXX] langkah/hr** | Target: [XX.XXX] ([XX]%) | Beban muskuloskeletal non-lari |
 | **Aktivitas Kemarin** | **[XX.XXX] langkah** | [XXX] kkal aktif | Beban gerak non-lari |

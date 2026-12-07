@@ -14,6 +14,7 @@ Skill ini digunakan **secara berkala (setiap 4–8 minggu) setelah atlet menyele
 Saat perintah `/kalibrasi-atlet` dijalankan (dengan input hasil tes, misal: `/kalibrasi-atlet 5k 24:30` atau membaca data dari profil/lomba):
 
 ### 1. Deteksi Rekor Baru & Hitung VDOT Jack Daniels (Dual-Engine):
+- Panggil `get_athlete_profile` (ekstrak CP, LTHR, Max HR, Resting HR, Weight terkini) dan `get_training_zones` dari Intervals.icu sebagai parameter fisiologis aktif.
 - Panggil MCP tool `garmin_get_personal_records` dari `garmin-connect` MCP (gunakan default `maxActivities: 1000` tanpa membatasi `limit` kecil agar kategori 1K, 5K, 10K, Half Marathon, Full Marathon, dan Longest Run terpindai utuh; periksa flag `truncated`) guna mengidentifikasi Best Efforts terbaru yang tercatat di jam tangan atlet.
 - **Dukungan Tes Lapangan Terfokus (Balke 15-Menit / Cooper 12-Menit Test via `garmin_analyze_activity_window`)**: Jika evaluasi kebugaran dilakukan sebagai segmen uji di dalam sesi lari (misal pemanasan, lalu 12–15 menit time trial, lalu pendinginan), panggil MCP tool `garmin_analyze_activity_window` dengan `activityId`, `startOffsetSeconds` (detik awal tes), dan `durationSeconds` (misal `900` untuk Balke 15-menit atau `720` untuk Cooper 12-menit). Ekstrak jarak jendela presisi linear (`distanceMeters`), rata-rata pace, dan distribusi zona detak jantung (profil `RUNNING`).
 - Panggil MCP tool `calculate_vdot` dengan **`raceTime`** format string `"MM:SS"` atau `"HH:MM:SS"` serta **`distanceKm`** atau **`distanceMeters`** dari Best Effort atau hasil window analysis terkini.
@@ -21,7 +22,7 @@ Saat perintah `/kalibrasi-atlet` dijalankan (dengan input hasil tes, misal: `/ka
 - Panggil `calculate_pace_zones` (`vdot` atau `thresholdPacePerKm`) untuk menghasilkan rentang kecepatan resmi (*Easy, Marathon, Threshold, Interval, Repetition*).
 
 ### 2. Hitung Matriks Interval Norwegian Singles Copeland:
-- Panggil `calculate_nsa_matrix` dengan **`vdot`** (30–85) **dan** **`criticalPowerWatts`** terbaru (menghasilkan 6 durasi interval resmi NSA: 1m, 3m, 5–6m, 6–8m, 10–12m, dan 15m).
+- Panggil `calculate_nsa_matrix` dengan **`vdot`** (30–85) **dan** **`criticalPowerWatts`** aktif dari `get_athlete_profile` (menghasilkan 6 durasi interval resmi NSA: 1m, 3m, 5–6m, 6–8m, 10–12m, dan 15m).
 - Hasilkan target pace dan watt untuk durasi repetisi Copeland:
   - **Fast (3–4 menit / Card A)**: $5\text{--}10\text{ detik/km lebih lambat}$ dari Threshold VDOT. Jeda istirahat: **30–60 detik** jalan santai.
   - **Medium (4–6 menit / Card B)**: $10\text{--}15\text{ detik/km lebih lambat}$ dari Threshold VDOT. Jeda istirahat: **60–90 detik** jalan santai.
