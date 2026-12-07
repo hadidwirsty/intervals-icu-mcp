@@ -14,19 +14,19 @@ Skill ini bertindak sebagai **pemeriksaan denyut harian (*Daily Health & Readine
 Saat perintah `/cek-kesiapan` dijalankan, lakukan pemanggilan data secara terstruktur dari kedua penyedia data:
 
 ### Langkah A: Ambil Biometrik Pemulihan Asli (Garmin Connect MCP v0.2.0)
-1. Panggil MCP tool `garmin_get_daily_wellness_snapshot` untuk tanggal hari ini (`today`) atau tanggal kalender terbaru:
+1. Panggil MCP tool `garmin_get_daily_wellness_snapshot` dengan parameter `date` berformat ketat **`YYYY-MM-DD`** (tanggal hari ini atau tanggal bangun pagi terbaru — jangan kirim string `"today"`):
    - **Body Battery™**: Level saat bangun/terkini (*latest*), pengisian semalam (*charged*), pengurasan (*drained*), tertinggi (*highest*), dan terendah (*lowest*).
    - **Native HRV Status**: Status resmi Garmin (`BALANCED`, `UNBALANCED`, `LOW`), rerata semalam (*nightlyAverage*), rerata mingguan (*weeklyAverage*), serta garis dasar (*baseline low–high*).
    - **Daily Stress**: Rata-rata tingkat stres harian (*dailyAverage*) dan puncak stres (*maxStressLevel*).
    - **Aktivitas Fisik**: Total langkah kemarin (*steps*), kalori aktif, dan Resting HR sensorik hari ini.
-2. Panggil MCP tool `garmin_get_daily_heart_rate_intraday` untuk tanggal hari ini:
+2. Panggil MCP tool `garmin_get_daily_heart_rate_intraday` dengan `date` (`YYYY-MM-DD`) untuk tanggal hari ini:
    - Ambil nilai `restingHeartRate` hari ini dan `lastSevenDaysAvgRestingHeartRate` (rata-rata 7 hari yang dihitung langsung oleh Garmin).
-3. Panggil MCP tool `garmin_get_steps_range` (7 hari terakhir):
+3. Panggil MCP tool `garmin_get_steps_range` dengan `startDate` dan `endDate` (`YYYY-MM-DD`, 7 hari terakhir):
    - Deteksi volume langkah non-lari mingguan dan kepatuhan target langkah untuk mengidentifikasi kelelahan muskuloskeletal perifer (*heavy legs / non-training fatigue*).
-4. Panggil MCP tool `garmin_get_hydration_range` (3 hari terakhir):
+4. Panggil MCP tool `garmin_get_hydration_range` dengan `startDate` dan `endDate` (`YYYY-MM-DD`, 3 hari terakhir):
    - Periksa kepatuhan asupan cairan vs target hidrasi harian. Dehidrasi laten ($< 60\%$ target hidrasi) merupakan pemicu fisiologis utama lonjakan RHR dan penurunan drastis HRV semalam.
 5. *(Opsional jika butuh konfirmasi stres / tidur mendalam)*:
-   - Panggil `garmin_get_sleep_summaries_range` atau `garmin_get_daily_summaries_range` untuk verifikasi kualitas restorasi tidur dan tren stres fisiologis multi-hari.
+   - Panggil `garmin_get_sleep_summaries_range` atau `garmin_get_daily_summaries_range` (default `mode: "compact"` agar hemat token) dengan `startDate` & `endDate` (`YYYY-MM-DD`) untuk verifikasi kualitas restorasi tidur dan tren stres fisiologis multi-hari.
 
 ### Langkah B: Ambil Data Kebugaran & Beban Latihan (Intervals.icu MCP)
 1. Panggil `get_fitness_chart` untuk membaca posisi kebugaran:
@@ -36,7 +36,7 @@ Saat perintah `/cek-kesiapan` dijalankan, lakukan pemanggilan data secara terstr
    - **CTL Ramp Rate**: Kenaikan kebugaran mingguan.
 2. Panggil `analyze_training_load`:
    - Dapatkan rasio **ACWR** ($\text{ATL} / \text{CTL}$), status zona TSB, dan evaluasi keamanan Ramp Rate Steve Palladino ($+1\text{ s/d }+3\text{ TSS/minggu}$).
-3. Panggil `get_wellness_data` (rentang 28 hari terakhir, atau 365 hari untuk audit tahunan) dan proses dengan MCP tool `calculate_rhr_baseline`:
+3. Panggil `get_wellness_data` (`startDate` & `endDate` `YYYY-MM-DD`, rentang 28 hari terakhir atau 365 hari untuk audit tahunan) dan proses dengan MCP tool `calculate_rhr_baseline` (`rhrHistory` maks. 1.000 entri, opsional `currentRhr`):
    - **Baseline Range Dinamis RHR**: Mirip mekanisme *Overnight HRV Baseline* Garmin, hitung rentang normal `[low, high]` bpm berbasis rata-rata bergerak 28 hari (4 minggu) $\pm$ deviasi standar normal.
    - Ekstrak rata-rata 7 Hari (`avg7d`), 4 Minggu (`avg28d`), dan 1 Tahun (`avg1y`).
    - Tentukan status RHR hari ini: `BALANCED` (dalam rentang normal), `ELEVATED` (sedikit di atas batas atas), `SPIKE_RED_FLAG` (melonjak $> 5\text{ bpm}$ di atas rata-rata baseline), atau `SUPPRESSED` (anjlok tidak wajar).

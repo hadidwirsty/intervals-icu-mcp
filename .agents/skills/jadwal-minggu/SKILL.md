@@ -14,8 +14,8 @@ Skill ini adalah **pusat komando perencanaan sepekan (*One-Stop Weekly Engine*)*
 Saat perintah `/jadwal-minggu` dijalankan:
 
 ### Tahap 1: Hitung Anggaran Jarak (*Weekly Budgeting*)
-1. Panggil `get_activities` untuk 42 hari terakhir dan 90 hari terakhir.
-2. Hitung:
+1. Panggil `get_activities` dengan `startDate`, `endDate` (`YYYY-MM-DD`), dan `limit: 200` (karena default `limit` adalah `10`) untuk rentang 42 hari terakhir dan 90 hari terakhir.
+2. Hitung budget melalui MCP tool `calculate_weekly_budget` (`mode: "distance"`, `avgDailyLoad` = rata-rata km/hari 42 hari, `targetRampPct`: `3`–`8`, `ninetyDayMaxLrKm` = LR terjauh 90 hari) — atau `mode: "duration"` (`targetHours`, `qualitySessionsCount`):
    - **Rata-rata Jarak Harian 42 Hari** ($\text{km/hari}$).
    - **Baseline Mingguan**: $\text{Rata-rata 42 Hari} \times 7\text{ hari}$.
    - **Plafon Mingguan Main Aman (+3% s/d +8%)**: $\text{Baseline} \times 1.03\text{ s/d }1.08$.
@@ -24,7 +24,7 @@ Saat perintah `/jadwal-minggu` dijalankan:
    - **Plafon Sesi Workout Harian**: $1.1 - 1.3 \times \text{rata-rata 42 hari}$ (mencakup warmup, repetisi, rest, dan cooldown).
    - **Sisa Budget**: Dialokasikan untuk *Easy Runs* harian dan *Strides* (1–5% durasi).
 4. **Audit Beban Non-Lari Garmin (`garmin_get_steps_range` & `garmin_get_daily_summaries_range`)**:
-   - Panggil data langkah dan ringkasan harian 7–14 hari terakhir untuk mengevaluasi apakah beban gerak non-lari atlet stabil. Jika rata-rata langkah non-lari sedang tinggi ($> 12.000$ langkah/hari), ambil batas bawah plafon mingguan (+3% bukan +8%) demi mencegah *overuse injury*.
+   - Panggil data langkah dan ringkasan harian (`startDate`, `endDate` berformat `YYYY-MM-DD`, rentang 7–14 hari terakhir; gunakan `mode: "compact"` untuk `garmin_get_daily_summaries_range`) guna mengevaluasi beban gerak non-lari atlet. Jika rata-rata langkah non-lari tinggi ($> 12.000$ langkah/hari), ambil batas bawah plafon mingguan (+3% bukan +8%) demi mencegah *overuse injury*.
 
 ### Tahap 2: Tentukan Posisi Minggu dalam Siklus 3-1
 Tentukan apakah minggu ini berada pada:
@@ -50,7 +50,7 @@ Contoh Tata Letak Jadwal Mingguan Standar:
 - **Minggu**: Long Aerobic Run Pure Easy (Pagi) — Sepatu: Daily Cushion / Max Cushion.
 
 ### Tahap 4: Penerbitan ke Kalender Intervals.icu
-Tawarkan draf tabel jadwal kepada atlet. Jika disetujui, panggil MCP tool `create_running_workout` untuk masing-masing hari guna menerbitkan sesi ke kalender atlet dengan Teks DSL resmi.
+*(Opsional: panggil `generate_weekly_plan` dengan `startDateMonday`, `targetHours`, `qualitySessionsCount` untuk menghasilkan kerangka draf Teks DSL).* Tawarkan draf tabel jadwal kepada atlet. Jika disetujui, panggil MCP tool `create_running_workout` (`name`, `description` Teks DSL, `startDate` `YYYY-MM-DD`, opsional `startTime` `HH:MM`, `workoutType: "Run"`) untuk masing-masing hari guna menerbitkan sesi ke kalender atlet.
 
 ---
 

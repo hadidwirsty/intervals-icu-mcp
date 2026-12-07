@@ -14,7 +14,7 @@ Skill ini digunakan **15–30 menit setelah atlet menyelesaikan sesi lari** untu
 Saat perintah `/lapor-lari` dijalankan:
 
 1. **Ambil Data Aktivitas Terakhir**:
-   - Panggil `get_activities` untuk tanggal hari ini atau rentang 2 hari terakhir dari Intervals.icu.
+   - Panggil `get_activities` dengan `startDate` dan `endDate` (`YYYY-MM-DD`, rentang 2 hari terakhir) dari Intervals.icu.
    - Panggil `garmin_search_activities` dengan `activityType: "running"` dan `limit: 1` untuk mendapatkan `activityId` aktivitas lari riil di Garmin Connect.
 2. **Ambil Detail Telemetri & Beban Sesi**:
    - Panggil `get_activity_details` dengan `activityId` yang didapat.
@@ -23,16 +23,16 @@ Saat perintah `/lapor-lari` dijalankan:
    - Panggil `get_activity_intervals` untuk melihat rincian tiap repetisi kerja dan jeda istirahat (*rest jog*).
    - Verifikasi apakah repetisi kerja berada dalam koridor daya **85–95% CP** dan apakah jeda istirahat jalan santai dipatuhi: **Card A (3–4m): 30–60s**, **Card B (5–7m): 60–90s**, **Card C (10–12m): 90–120s**.
 4. **Analisis Efisiensi Aerobik & Cardiac Drift (Dual-Engine Decoupling Cross-Validation)**:
-   - Panggil MCP tool `analyze_cardiac_drift` dari Intervals.icu dengan `activityId`.
-   - Panggil `garmin_get_activity_details` dari Garmin Connect MCP dengan parameter `includeDecoupling: true`. Garmin MCP v0.2.0 secara native menghitung *stream-based Aerobic Decoupling* ($Pw:HR$ atau $Pace:HR$), mengevaluasi tingkat keandalan (*reliability assessment*), dan secara cerdas membersihkan jeda/pause rekaman (*recording gaps*).
+   - Ambil stream terlebih dulu dari Intervals.icu via `get_activity_streams` (`activityId`, `streamTypes: "time,watts,heartrate,velocity_smooth"`, `downsampleSec: 5`, `maxPoints: 500`), lalu panggil MCP tool `analyze_cardiac_drift` dengan parameter **`heartrateStream`** dan **`powerOrSpeedStream`** (maks 50.000 poin; sensor dropout `<= 0` difilter otomatis).
+   - Panggil `garmin_get_activity_details` dari Garmin Connect MCP dengan parameter **`decouplingMethod: "streams"`** (atau **`"auto"`** agar otomatis fallback ke `"splits"` dengan `fallbackReason` jika file FIT tidak tersedia; default-nya adalah `"splits"`). Garmin MCP v0.2.0 menghitung *Aerobic Decoupling* ($Pw:HR$ atau $Speed:HR$), mengevaluasi blok `reliability`, dan menangani celah jeda rekaman.
    - Lakukan validasi silang antara kedua engine:
      - `< 3.5%`: **Sangat Stabil (Mesin Aerobik Matang)**.
      - `3.5% – 5.0%`: **Optimal / Lolos Standar Emas**.
      - `> 5.0%`: **Terjadi Drift Signifikan** (dehidrasi, glikogen menipis, atau melampaui ambang AeT).
 5. **Analisis Lanjutan & Pemulihan Dual-Engine (`garmin-connect` MCP v0.2.0)**:
-   - **Sub-Integer VO2 Max (FIT message 140)**: Panggil `garmin_get_activity_streams` untuk aktivitas terkait guna mengekstrak nilai estimasi VO2 Max presisi tinggi dengan 2 desimal (misal `39.42 ml/kg/min`) untuk memantau adaptasi kebugaran mikro.
-   - **Komparasi Head-to-Head (`garmin_compare_activities`)**: Jika sesi ini merupakan pengulangan dari sesi sebelumnya (misal Sub-Threshold mingguan atau rute lari rutin), panggil tool ini untuk membandingkan delta pace, delta detak jantung, delta kadens, dan perubahan *Efficiency Factor* ($EF = \text{Speed}/\text{HR}$).
-   - **Audit Rekor Terbaik (`garmin_get_personal_records`)**: Manfaatkan paginasi v0.2.0 (`limit: 50`, `start: 0`, dan periksa flag `truncated`) untuk memeriksa apakah sesi hari ini memecahkan Best Effort baru (1K, 1 Mile, 5K, 10K, HM, FM, atau Longest Run).
+   - **Sub-Integer VO2 Max (FIT message 140)**: Panggil `garmin_get_activity_streams` (`activityId`, `sampling: "5s"` atau `"10s"`) untuk mengekstrak `summary.vo2MaxExact` (2 desimal, misal `39.42 ml/kg/min`) guna memantau adaptasi kebugaran mikro.
+   - **Komparasi Head-to-Head (`garmin_compare_activities`)**: Jika sesi ini merupakan pengulangan dari sesi sebelumnya (misal Sub-Threshold mingguan atau rute lari rutin), panggil tool ini (`activityIdA`, `activityIdB`) untuk membandingkan delta pace, delta detak jantung, delta kadens, dan perubahan *Efficiency Factor* ($EF = \text{Speed}/\text{HR}$).
+   - **Audit Rekor Terbaik (`garmin_get_personal_records`)**: Panggil dengan default `maxActivities: 1000` (tanpa membatasi `limit` kecil agar pemindaian riwayat penuh tidak terpotong; periksa flag `truncated`) untuk mengecek apakah sesi hari ini memecahkan Best Effort baru (1K, 5K, 10K, HM, FM, atau Longest Run).
    - **Bedah Jendela Waktu Khusus (`garmin_analyze_activity_window`)**: Jika sesi lari melibatkan blok repetisi Sub-Threshold panjang (misal Card C 10–12 menit) atau ingin mengevaluasi *pacing execution* segmen tertentu (misal segmen 5K kedua dalam 10K / Long Run), panggil tool ini dengan `startOffsetSeconds` dan `durationSeconds`. Dapatkan distribusi waktu zona HR terbobot (profil `RUNNING`), unrecorded pause seconds, serta segmentasi internal (3 sub-segmen) untuk mendeteksi *pace fading* atau lonjakan drift HR di dalam blok kerja.
    - **Audit Rehidrasi Pasca-Lari (`garmin_get_hydration_range`)**: Panggil data hidrasi hari ini untuk memeriksa asupan cairan aktual vs target harian pasca-latihan guna mencegah defisit cairan berkepanjangan.
 
