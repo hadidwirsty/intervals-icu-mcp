@@ -162,7 +162,7 @@ export function calculateNsaMatrix(input: NsaMatrixInput): NsaMatrixResult {
   const physiologicalNotes: string[] = [
     "Pace adalah proksi, Power adalah target turunan personal, dan Detak Jantung (HR) adalah batas mutlak (ceiling limit).",
     "Jika HR menembus batas atas zona sub-threshold (Z2 Norwegia / Z2 Friel), segera turunkan target Pace/Power.",
-    "Dalam kondisi panas/lembap ekstrem (iklim tropis Yogyakarta), HR drift akibat stres termal tidak mencerminkan batas ambang aerobik murni; jadikan RPE 4–6/10 sebagai monitor utama (§4.2).",
+    "Dalam kondisi panas/lembap ekstrem (iklim tropis), HR drift akibat stres termal tidak mencerminkan batas ambang aerobik murni; jadikan RPE 4–6/10 sebagai monitor utama (§4.2).",
   ];
 
   return {

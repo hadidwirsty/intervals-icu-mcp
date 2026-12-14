@@ -271,7 +271,7 @@ export function generateWeeklyPlan(input: WeeklyPlanInput): WeeklyPlanResult {
     durationMinutes: easyMinutesPerSession,
     workMinutes: 0,
     description: validateWorkoutDsl(wednesdayDsl),
-    notes: "Lari santai murni aerobik. Jaga detak jantung <= 155 bpm (HR ceiling).",
+    notes: "Lari santai murni aerobik. Jaga detak jantung <= plafon HR Easy (Z1–Z2 / HRmax - 50 bpm).",
   };
 
   // Sesi 3: Kamis (Easy Ngabuburit / Recovery)
