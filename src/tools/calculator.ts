@@ -6,7 +6,9 @@
 import { z } from "zod";
 
 import { errorResult, jsonResult } from "../types.js";
+import { calculateCp312 } from "../utils/cp.js";
 import { calculateNsaMatrix } from "../utils/nsa.js";
+import { calendarDateSchema } from "../utils/schemas.js";
 import {
   calculatePaceZones,
   calculateVdot,
@@ -180,6 +182,107 @@ export function registerCalculatorTools(server: McpServer): void {
       try {
         const matrix = calculateNsaMatrix({ vdot, criticalPowerWatts });
         return jsonResult(matrix);
+      } catch (err) {
+        return errorResult(err instanceof Error ? err.message : String(err));
+      }
+    },
+  );
+
+  server.registerTool(
+    "calculate_cp_3_12",
+    {
+      title: "Calculate 3/12 Critical Power & GAGAL Level",
+      description:
+        "Hitung Critical Power (CP) & W' dari tes 3/12 menit, prediksi target daya tes 12' dari 10s + 3' (Split Testing), audit validitas 90 hari, serta klasifikasi Level GAGAL v3 (0–6) dengan isolasi skala daya Garmin vs Stryd/Coros.",
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        threeMinAvgWatts: z
+          .number()
+          .positive()
+          .max(3000)
+          .optional()
+          .describe("Daya rata-rata all-out 3 menit dalam Watt."),
+        twelveMinAvgWatts: z
+          .number()
+          .positive()
+          .max(3000)
+          .optional()
+          .describe("Daya rata-rata all-out 12 menit dalam Watt (wajib bila menghitung model 2-titik CP/W')."),
+        tenSecPeakWatts: z
+          .number()
+          .positive()
+          .max(3000)
+          .optional()
+          .describe("Daya puncak 10 detik (Watt) untuk memprediksi target tes 12' saat Split Testing."),
+        weightKg: z
+          .number()
+          .positive()
+          .max(300)
+          .optional()
+          .describe("Berat badan baseline atlet dalam kg untuk rasio W/kg."),
+        powerSource: z
+          .enum(["stryd_coros", "garmin", "other"])
+          .optional()
+          .default("other")
+          .describe("Sumber daya: 'stryd_coros' (tabel W/kg GAGAL), 'garmin' (diisolasi ke pace/volume), atau 'other'."),
+        thresholdPacePerKm: z
+          .string()
+          .trim()
+          .max(32)
+          .optional()
+          .describe('Threshold Pace lari per km saat ini, format "MM:SS" (contoh: "6:10").'),
+        weeklyHours: z
+          .number()
+          .min(0)
+          .max(40)
+          .optional()
+          .describe("Rata-rata durasi lari mingguan (jam/minggu) 3–6 bulan terakhir."),
+        weeklyKm: z
+          .number()
+          .min(0)
+          .max(400)
+          .optional()
+          .describe("Rata-rata jarak lari mingguan (km/minggu) 3–6 bulan terakhir."),
+        currentCtl: z
+          .number()
+          .min(0)
+          .max(300)
+          .optional()
+          .describe("Nilai CTL (Fitness) terkini dari Intervals.icu."),
+        canRun30MinContinuous: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Apakah atlet sudah sanggup lari 30 menit non-stop (false = Level 0 Belum Bugar)."),
+        lastTestDate: calendarDateSchema
+          .optional()
+          .describe("Tanggal tes CP/lomba terakhir (YYYY-MM-DD) untuk audit validitas 0–90 hari."),
+        referenceDate: calendarDateSchema
+          .optional()
+          .describe("Tanggal acuan evaluasi (YYYY-MM-DD). Default hari ini UTC."),
+      },
+    },
+    async (args) => {
+      try {
+        const thresholdPacePerKmSeconds =
+          args.thresholdPacePerKm !== undefined
+            ? parseRaceTime(args.thresholdPacePerKm)
+            : undefined;
+        const result = calculateCp312({
+          threeMinAvgWatts: args.threeMinAvgWatts,
+          twelveMinAvgWatts: args.twelveMinAvgWatts,
+          tenSecPeakWatts: args.tenSecPeakWatts,
+          weightKg: args.weightKg,
+          powerSource: args.powerSource,
+          thresholdPacePerKmSeconds,
+          weeklyHours: args.weeklyHours,
+          weeklyKm: args.weeklyKm,
+          currentCtl: args.currentCtl,
+          canRun30MinContinuous: args.canRun30MinContinuous,
+          lastTestDate: args.lastTestDate,
+          referenceDate: args.referenceDate,
+        });
+        return jsonResult(result);
       } catch (err) {
         return errorResult(err instanceof Error ? err.message : String(err));
       }

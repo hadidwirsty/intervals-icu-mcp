@@ -1,6 +1,8 @@
 // src/tools/calculator.test.ts
 import { describe, expect, it } from "vitest";
-import { parseRaceTime } from "./calculator.js";
+
+import { parseRaceTime, registerCalculatorTools } from "./calculator.js";
+import { captureRegisteredTools } from "./test-harness.js";
 
 describe("parseRaceTime", () => {
   it("parses MM:SS format", () => {
@@ -30,20 +32,17 @@ describe("parseRaceTime", () => {
   });
 });
 
-import { registerCalculatorTools } from "./calculator.js";
-import { captureRegisteredTools } from "./test-harness.js";
-
 describe("registerCalculatorTools", () => {
   const tools = captureRegisteredTools(registerCalculatorTools);
 
-  it("mendaftarkan 3 calculator tools dengan readOnlyHint: true", () => {
-    expect(tools.size).toBe(3);
+  it("mendaftarkan 4 calculator tools dengan readOnlyHint: true", () => {
+    expect(tools.size).toBe(4);
     for (const tool of tools.values()) {
       expect(tool.config.annotations?.readOnlyHint).toBe(true);
     }
   });
 
-  it("mengeksekusi calculate_vdot, calculate_pace_zones (thresholdPacePerKm 4:30), dan calculate_nsa_matrix secara nyata", async () => {
+  it("mengeksekusi calculate_vdot, calculate_pace_zones, calculate_nsa_matrix, dan calculate_cp_3_12", async () => {
     const vdotRes = await tools.get("calculate_vdot")!.invoke({ raceTime: "45:00", distanceKm: 10 });
     expect(vdotRes.isError).toBeUndefined();
     const vdotParsed = JSON.parse((vdotRes.content[0] as { text: string }).text) as { vdot: number };
@@ -73,5 +72,59 @@ describe("registerCalculatorTools", () => {
       distanceKm: 10,
     });
     expect(overlyLong.isError).toBe(true);
+
+    const cpRes = await tools.get("calculate_cp_3_12")!.invoke({
+      threeMinAvgWatts: 360,
+      twelveMinAvgWatts: 300,
+      weightKg: 75,
+      powerSource: "stryd_coros",
+      thresholdPacePerKm: "5:40",
+      weeklyHours: 4.5,
+      weeklyKm: 42,
+      currentCtl: 40,
+      lastTestDate: "2026-12-01",
+      referenceDate: "2026-12-14",
+    });
+    expect(cpRes.isError).toBeUndefined();
+    const cpParsed = JSON.parse((cpRes.content[0] as { text: string }).text) as {
+      cpModel: { criticalPowerWatts: number; wPrimeKj: number };
+      gagalLevel: { recommendedLevel: number };
+    };
+    expect(cpParsed.cpModel.criticalPowerWatts).toBe(280);
+    expect(cpParsed.cpModel.wPrimeKj).toBe(14.4);
+    expect(cpParsed.gagalLevel.recommendedLevel).toBe(2);
+
+    const splitRes = await tools.get("calculate_cp_3_12")!.invoke({
+      threeMinAvgWatts: 400,
+      tenSecPeakWatts: 680,
+      weightKg: 80,
+      powerSource: "garmin",
+    });
+    expect(splitRes.isError).toBeUndefined();
+    const splitParsed = JSON.parse((splitRes.content[0] as { text: string }).text) as {
+      splitPrediction: { fiberProfile: string; target12MinWattsRange: { min: number; max: number } };
+    };
+    expect(splitParsed.splitPrediction.fiberProfile).toBe("fast_twitch");
+    expect(splitParsed.splitPrediction.target12MinWattsRange).toEqual({ min: 337, max: 340 });
+
+    const lv0Res = await tools.get("calculate_cp_3_12")!.invoke({
+      canRun30MinContinuous: false,
+    });
+    expect(lv0Res.isError).toBeUndefined();
+    const lv0Parsed = JSON.parse((lv0Res.content[0] as { text: string }).text) as {
+      gagalLevel: { recommendedLevel: number; fullMarathonAllowed: boolean };
+    };
+    expect(lv0Parsed.gagalLevel.recommendedLevel).toBe(0);
+    expect(lv0Parsed.gagalLevel.fullMarathonAllowed).toBe(false);
+
+    for (const invalidPayload of [
+      {},
+      { threeMinAvgWatts: 360, twelveMinAvgWatts: 300, thresholdPacePerKm: "0:00" },
+      { threeMinAvgWatts: 360, twelveMinAvgWatts: 300, thresholdPacePerKm: "invalid" },
+      { threeMinAvgWatts: 360, twelveMinAvgWatts: 300, lastTestDate: "2026-02-30" },
+    ]) {
+      const invalidCp = await tools.get("calculate_cp_3_12")!.invoke(invalidPayload);
+      expect(invalidCp.isError).toBe(true);
+    }
   });
 });
