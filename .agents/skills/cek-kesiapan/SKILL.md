@@ -41,8 +41,6 @@ Saat perintah `/cek-kesiapan` dijalankan, lakukan pemanggilan data secara terstr
    - Ekstrak rata-rata 7 Hari (`avg7d`), 4 Minggu (`avg28d`), dan 1 Tahun (`avg1y`).
    - Tentukan status RHR hari ini: `BALANCED` (dalam rentang normal), `ELEVATED` (sedikit di atas batas atas), `SPIKE_RED_FLAG` (melonjak $> 5\text{ bpm}$ di atas rata-rata baseline), atau `SUPPRESSED` (anjlok tidak wajar).
 4. Panggil `get_events` (`startDate` & `endDate` `YYYY-MM-DD` untuk hari ini), `get_athlete_profile`, dan (opsional) `get_gear_list` untuk membaca agenda sesi terjadwal, CP / LTHR / Max HR / FTP Sepeda aktif, serta rotasi sepatu aktif dari Intervals.icu.
-5. *(Opsional jika butuh konfirmasi stres / tidur mendalam)*:
-   - Panggil `garmin_get_sleep_summaries_range` (`startDate` & `endDate` `YYYY-MM-DD`) atau `garmin_get_daily_summaries_range` (`startDate` & `endDate` `YYYY-MM-DD`, default `mode: "compact"` agar hemat token) untuk verifikasi kualitas restorasi tidur dan tren stres fisiologis multi-hari.
 
 ### Langkah C: Hitung Skor Kesiapan Komposit Terpadu (Dual-Engine Readiness)
 Panggil MCP tool `calculate_readiness_score` dengan parameter terpadu:
@@ -52,7 +50,7 @@ Panggil MCP tool `calculate_readiness_score` dengan parameter terpadu:
 - `bodyBattery`: level Garmin Body Battery bangun tidur / terkini (0–100).
 - `hrvStatus`: status resmi HRV semalam **hanya jika nilainya `"BALANCED"`, `"UNBALANCED"`, atau `"LOW"`** *(abaikan/jangan kirim field `hrvStatus` bila Garmin mengembalikan `"NONE"`, karena Zod hanya mengizinkan 3 enum tersebut)*.
 - `restingHr`: Resting HR sensor Garmin hari ini.
-- `rhrBaseline`: objek rentang baseline dinamis RHR `{ low, high, avg7d, avg28d, avg1y }`. *(Jangan lagi gunakan angka statis hardcoded!)*
+- `rhrBaseline`: objek rentang baseline dinamis RHR `{ low, high, avg7d, avg28d, avg1y }` (dihitung otomatis dari data riil jam Garmin & riwayat Intervals.icu).
 
 *Integrasi Native Dual-Engine*:
 - Engine otomatis menghitung rata-rata terbobot antara TSB, ACWR, Sleep Score, dan Body Battery, serta mengevaluasi penalti HRV (`UNBALANCED` / `LOW`) dan RHR terhadap baseline range dinamis.
@@ -71,15 +69,15 @@ Evaluasi secara ketat apakah terdapat **$\ge 2$ sinyal bahaya** dari daftar beri
 
 > [!CAUTION]
 > **Tindakan Otomatis Jika $\ge 2$ Red Flags Aktif**:
-> Seluruh rencana sesi kualitas (*Sub-Threshold / Strides*) hari ini **WAJIB DIBATALKAN**. Atlet diarahkan beralih ke **Deload Adaptif** (istirahat total atau *Easy Recovery Run* sangat ringan 30 menit pada RPE 2 / $\le 65\%$ CP).
+> Seluruh rencana sesi kualitas (*Sub-Threshold / Strides*) hari ini **WAJIB DIBATALKAN**. Atlet diarahkan beralih ke **Deload Adaptif** (istirahat total atau *Easy Recovery Run* sangat ringan 30 menit pada RPE 2 / $\le 65\%$ CP aktif dari MCP).
 
 ---
 
-## 3. Protokol Khusus Perlindungan Tulang Belakang & Punggung Bawah (*Spinal Protection Protocol*)
+## 3. Protokol Khusus Perlindungan Tulang Belakang (*Flat Lumbar Guard*)
 
 Jika atlet melaporkan rasa tegang (*tightness*) atau pegal pada punggung bawah (*Lower Back Pain / LBP*):
-- Aktifkan **Flag Proteksi Punggung Bawah**.
-- Larang lari dengan impak tinggi. Alihkan volume ke *Cross-Training* non-impak (sepeda statis pada $\le 70–75\%$ FTP Sepeda atau renang gaya dada).
+- Aktifkan **Flag 6 LBP Guard**.
+- Larang lari dengan impak tinggi. Alihkan volume ke *Cross-Training* non-impak (sepeda statis pada $\le 75\%$ FTP Sepeda aktif dari `get_athlete_profile` tipe `Ride`, atau renang gaya dada).
 - Anjurkan protokol stabilisasi tulang belakang **McGill Big 3** (Modified Curl-Up, Side Plank, Bird Dog) dengan penahanan statis 8–10 detik.
 
 ---
@@ -91,7 +89,7 @@ Sajikan hasil analisis secara rapi dalam Bahasa Indonesia dengan format berikut:
 ```markdown
 # 🩺 Laporan Kesiapan & Dasbor Kebugaran Atlet (Dual-Engine)
 **Hari/Tanggal**: [Nama Hari, DD Bulan YYYY] | **Pukul**: [Waktu WIB]
-**Atlet**: [Nama Atlet] (CP [XXX] W | RHR Baseline Range: [Low–High] bpm [4w Avg: XX bpm])
+**Atlet**: [Nama Atlet dari `get_athlete_profile`] (CP: [CP] W dari MCP | RHR Baseline Range: [Low–High] bpm [4w Avg: XX bpm])
 
 ---
 
@@ -139,5 +137,5 @@ Sajikan hasil analisis secara rapi dalam Bahasa Indonesia dengan format berikut:
 ### 5. Panduan Aksi Hari Ini
 - **Menu Terjadwal**: [Sesi hari ini di kalender Intervals.icu]
 - **Keputusan Pelatih**: [Lanjutkan sesuai rencana / Modifikasi beban / Ganti ke Easy Run]
-- **Saran Sepatu**: [Daily Cushion (Easy) / Max Cushion (Recovery/Proteksi) / Fast Trainer (Sub-T) / Natural Trainer (Mobilitas)]
+- **Saran Sepatu**: [Pilih sepatu kategori Easy / Recovery / Sub-T dari rotasi aktif `get_gear_list`]
 ```

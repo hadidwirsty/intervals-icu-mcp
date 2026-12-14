@@ -23,6 +23,11 @@ Tentukan status lomba ke dalam hierarki:
 > **Peringatan Keras Joe Friel: *"Letting Ego Disrupt Periodization"***
 > Dilarang mendaftar dengan niat C-Race lalu terpancing ego menjadi *all-out* seperti A-Race di tengah lintasan. Hal ini memicu kerusakan otot tak terencana dan merusak seluruh siklus periodisasi tahunan!
 
+### Prasyarat Keselamatan GAGAL v3 (Anti-Rubber-Stamp & Rule 1–2)
+- **Rule 1 (Baseline Anchor Protocol)**: Sebelum menentukan target atau strategi, audit data riil 3–6 bulan terakhir melalui `calculate_cp_3_12` + `get_activities` + `get_fitness_chart` (`lastTestDate <= 90` hari, volume konsisten `unique running days`, dan CTL 90 hari). Jangan memakai *PB* lama atau target impian.
+- **Rule 2 (Novice Ban on Full Marathon)**: Jika atlet terklasifikasi di **Level 0 atau Level 1** (`fullMarathonAllowed: false`), **TOLAK secara santun** persiapan atau target Full Marathon; arahkan membangun basis volume `40–50 km/minggu` via Build / 5K / 10K hingga mencapai **Level 2/3 (`CTL >= 35`)**.
+- **Rule 5 (Tropical Heat Pacing)**: Pada lomba/long run suhu `> 22°C` atau `> 90 menit`, jadikan pita daya (`% CP`, mulai di batas aman seperti `70–74% CP` untuk Easy base) sebagai kendali utama daripada memaksakan target pace.
+
 ### Tahap 2: Pengambilan Baseline MCP, Prediksi Waktu Tempuh & Penyesuaian Beban
 - Ambil profil fisiologis dan kebugaran terkini langsung dari MCP:
   1. `get_athlete_profile` → ekstrak **Critical Power (`ftp`)** dan profil HR.
@@ -31,7 +36,7 @@ Tentukan status lomba ke dalam hierarki:
   4. `get_gear_list` → pilih sepatu race day aktif.
   5. `calculate_vdot` (jika skor **VDOT** belum diberikan langsung oleh atlet).
 - Panggil MCP tool `predict_race_time` dengan parameter `vdot`, `targetDistanceKm` (misal `10`), `ctl`, dan `tsb` dari langkah di atas.
-- Terapkan penalti iklim tropis/panas ($+3\text{ s/d }+5\%$ waktu tempuh untuk suhu $> 28^\circ\text{C}$).
+- Terapkan penalti iklim tropis panas/lembap ($+3\text{ s/d }+5\%$ waktu tempuh untuk suhu $> 28^\circ\text{C}$).
 
 ### Tahap 3: Penyusunan Jadwal Tapering (*A/B/C Taper Plan*)
 - Panggil MCP tool `calculate_taper_plan` dengan `raceDate` (`YYYY-MM-DD`), `currentCtl`, `currentTsb`, serta `racePriority` (`"A"` | `"B"` | `"C"`) dan opsional `taperWeeks` (`2` atau `3` untuk A-Race):
@@ -41,8 +46,8 @@ Tentukan status lomba ke dalam hierarki:
 ### Tahap 4 & 5: Pacing Split Dinamis, Nutrisi Gel Energi & Hidrasi Tropis
 - Panggil MCP tool `calculate_race_fueling` dengan `raceDistanceKm`, `predictedTimeMinutes` (dari `predict_race_time`), `athleteWeightKg` (dari `get_wellness_data`), `temperatureCelsius`, `relativeHumidityPct`, `criticalPowerWatts` (dari `get_athlete_profile`), dan `vdot`:
   - **Strategi Pacing (`pacingStrategy`)**: Ambil langsung pembagian segmen lintasan, target pace, serta target `% CP` dan Watt dari output `calculate_race_fueling` (disesuaikan otomatis untuk 5K, 10K, HM, FM, atau jarak kustom).
-  - **Jadwal Gel Dinamis (`gelSchedule` & `totalGelsNeeded`)**: Ikuti jumlah sachet dan waktu konsumsi tepat sesuai output `calculate_race_fueling` berbasis durasi/jarak lomba (misal ~1 sachet untuk 5K, ~2 sachet untuk 10K, ~4 sachet untuk HM, ~6 sachet untuk FM).
-  - **Hidrasi Tropis (`hydrationPlan`)**: Sesuaikan target cairan per pos (100–150 ml dingin/isotonik per water station) dengan rekomendasi laju keringat dan batas hiponatremia dari `calculate_race_fueling`.
+  - **Jadwal Gel Dinamis (`fuelingSchedule`, `gelCount`, & `totalCarbsPlannedGrams`)**: Ikuti jumlah sachet dan waktu konsumsi tepat sesuai output `calculate_race_fueling` berbasis durasi lomba (misal ~1 sachet untuk 5K, ~2 sachet untuk 10K, ~4 sachet untuk HM, ~6 sachet untuk FM; produk default EJ Sport 30g karbohidrat/sachet, rasio ramah lambung).
+  - **Hidrasi & Elektrolit Tropis (`estimatedSweatRateMlPerHour`, `targetFluidIntakeMlPerHour`, `targetSodiumMgPerHour`, & `fluidMl` pada `fuelingSchedule`)**: Sesuaikan target cairan per pos (100–150 ml dingin/isotonik per water station) dengan rekomendasi laju keringat dan batas hiponatremia dari `calculate_race_fueling`.
 
 ---
 
@@ -54,7 +59,7 @@ Sajikan strategi perlombaan dalam Bahasa Indonesia dengan format berikut:
 # 🏁 Rencana Strategis & Eksekusi Perlombaan
 **Nama Perlombaan**: [Nama Lomba & Jarak] | **Tanggal Hari H**: [DD Bulan YYYY]
 **Klasifikasi Lomba**: [🥇 A-Race (Target Puncak) / 🥈 B-Race (Tune-Up) / 🥉 C-Race (Gladi Resik)]
-**Target Sasaran**: [Target Waktu Tempuh & Pace] | **Sepatu**: [Pilihan Sepatu Lomba Atlet]
+**Target Sasaran**: [Target Waktu Tempuh & Pace] | **Sepatu**: [Sepatu Race Day dari `get_gear_list`]
 
 ---
 
@@ -69,7 +74,7 @@ Sajikan strategi perlombaan dalam Bahasa Indonesia dengan format berikut:
 - **Jenis Taper**: [A-Taper 10–14 Hari / B-Taper 4–6 Hari / C-Taper No Taper]
 - **Jadwal 7 Hari Terakhir (Race Week)**:
   - *H-6*: Easy Run Santai [XX mnt]
-  - *H-4*: Sesi Sentuhan Sub-T Ringan ($4 \times 3\text{ mnt}$ @ 85–90% CP)
+  - *H-4*: Sesi Sentuhan Sub-T Ringan ($4 \times 3\text{ mnt}$ @ 85–88% CP / [XXX] W)
   - *H-2*: Istirahat Total / Mobilitas McGill Big 3
   - *H-1*: Shakeout Run 15–20 mnt + 4x Strides Pendek
 
@@ -85,10 +90,10 @@ Sajikan strategi perlombaan dalam Bahasa Indonesia dengan format berikut:
 ---
 
 ### 4. Jadwal Nutrisi Gel Energi & Hidrasi (Dari `calculate_race_fueling`)
-- **H-2 Jam Pra-Start**: Sarapan karbohidrat mudah cerna + cairan sesuai `hydrationPlan`.
-- **Total Kebutuhan Gel**: **[totalGelsNeeded] Sachet ([totalCarbsGrams]g Karbo)**
-- **Jadwal Gel Dinamis**:
-  - *Pra-Start (T-15m)*: **[Gel 1 dari `gelSchedule`]** + 150 ml air.
-  - *Selama Lomba*: **[Jadwal Gel 2..N dari `gelSchedule` sesuai durasi/jarak]**.
-- **Setiap Water Station**: Minum teratur sesuai estimasi `hydrationPlan` (cegah dehidrasi & hiponatremia).
+- **H-2 Jam Pra-Start**: Sarapan karbohidrat mudah cerna + cairan sesuai target hidrasi pra-lomba.
+- **Total Kebutuhan Gel**: **[`gelCount`] Sachet ([`totalCarbsPlannedGrams`]g Karbo)**
+- **Hidrasi & Elektrolit Per Jam**: Cairan **[`targetFluidIntakeMlPerHour`] ml/jam** (estimasi keringat [`estimatedSweatRateMlPerHour`] ml/jam) | Natrium **[`targetSodiumMgPerHour`] mg/jam**
+- **Jadwal Gel & Cairan Dinamis (`fuelingSchedule`)**:
+  - *Pra-Start*: **[Milestone pra-start dari `fuelingSchedule`]** + cairan `fluidMl` sesuai jadwal.
+  - *Selama Lomba*: **[Milestone `gelNumber` & `timeMinute` dari `fuelingSchedule`]** (cegah dehidrasi & hiponatremia).
 ```

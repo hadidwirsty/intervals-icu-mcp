@@ -1,6 +1,6 @@
 ---
 name: lapor-lari
-description: Laporan evaluasi pasca-sesi lari komprehensif — analisis telemetri daya (% CP), kepatuhan ambang Sub-Threshold Copeland, stabilitas jantung (Aerobic Decoupling & Cardiac Drift), dan pemulihan via data Intervals.icu.
+description: Laporan evaluasi pasca-sesi lari komprehensif — analisis telemetri daya (% CP), kepatuhan ambang Sub-Threshold Copeland, stabilitas jantung (Aerobic Decoupling & Cardiac Drift), dan pemulihan via data Intervals.icu & Garmin Connect.
 ---
 
 # /lapor-lari — Laporan Pasca-Sesi Lari Komprehensif
@@ -38,24 +38,26 @@ Saat perintah `/lapor-lari` dijalankan:
 
 ---
 
-## 2. Parameter Fisiologis & Matriks Evaluasi Beban (% CP)
+## 2. Parameter Fisiologis & Matriks Evaluasi Dinamis (MCP)
 
-Gunakan batas nilai persentase daya resmi berikut saat menganalisis kepatuhan atlet (ekstrak CP aktif via `get_athlete_profile` atau `icu_ftp`):
+Ekstrak CP aktif (`icu_ftp` dari `get_activity_details` atau `get_athlete_profile`), `lthr`, dan `athlete_max_hr` langsung dari MCP untuk menghitung target Watt secara dinamis:
 
 | Jenis Sesi Lari | Plafon Daya (% CP) | Formula Daya (Watt) | Plafon HR | Target RPE |
 | :--- | :---: | :---: | :---: | :---: |
-| **Easy / Recovery Run** | $\le 77\% - 80\%$ CP | $\le 0.77 - 0.80 \times \text{CP}$ | $\le \text{HR}_{\max} - 50\text{ bpm}$ | RPE 2 – 3 |
-| **Long Aerobic Run** | $\le 75\%$ CP | $\le 0.75 \times \text{CP}$ | $\le \text{AeT} - 5\text{ bpm}$ (Sub-AeT) | RPE 3 |
-| **Sub-Threshold (Copeland)** | $85\% - 95\%$ CP | $0.85 - 0.95 \times \text{CP}$ *(opsi 3m/1m s.d. 96–99%)* | $< 87\text{--}91\%$ LTHR | RPE 5 – 6 |
-| **Batas Terlarang (VO2max)** | $> 104\%$ CP | $> 1.04 \times \text{CP}$ | $> \text{AnT}$ (Ambang Laktat) | RPE 8+ *(Dilarang!)* |
+| **Easy / Recovery Run** | $\le 77\% - 80\%$ CP | **$\le 0.77\text{--}0.80 \times \text{CP}$** | $\le \text{HR}_{\max} - 50\text{ bpm}$ | RPE 2 – 3 |
+| **Long Aerobic Run** | $\le 75\%$ CP | **$\le 0.75 \times \text{CP}$** | $\le \text{AeT}$ (Sub-AeT) | RPE 3 |
+| **Sub-Threshold (Copeland)** | $85\% - 95\%$ CP | **$0.85\text{--}0.95 \times \text{CP}$** *(opsi 3m/1m s.d. 96–99%)* | $< 87\text{--}91\%$ LTHR | RPE 5 – 6 |
+| **Batas Terlarang (VO2max)** | $> 104\%$ CP | **$> 1.04 \times \text{CP}$** | $> \text{LTHR}$ (AnT) | RPE 8+ *(Dilarang!)* |
 
 ---
 
 ## 3. Koreksi Stres Termal Iklim Tropis (*Tropical Climate Fallback*)
 
-Suhu udara $28\text{--}34^\circ\text{C}$ dan kelembapan tinggi ($>80\%$) di Yogyakarta memicu sirkulasi darah ke kulit untuk pendinginan (*thermal strain*), yang secara alami menaikkan detak jantung 10–20 bpm tanpa adanya penumpukan asam laktat berlebih:
+Suhu udara $28\text{--}34^\circ\text{C}$ dan kelembapan tinggi ($>80\%$) memicu sirkulasi darah ke kulit untuk pendinginan (*thermal strain*), yang secara alami menaikkan detak jantung 10–20 bpm tanpa adanya penumpukan asam laktat berlebih:
+- **Rule 5 GAGAL v3 (Pacing by Power in Heat)**: Untuk sesi lari di atas $22^\circ\text{C}$ atau berdurasi $> 90$ menit, arahkan atlet berpatokan pada batas bawah Zone 1 (`70–74% CP`) dan jangan memaksakan pace.
 - Jika HR melonjak namun **daya mekanik (Watt) tetap stabil di zona target dan RPE tetap santai (5–6 untuk Sub-T, 2–3 untuk Easy)**: nyatakan sesi **LULUS dan TERKONTROL BAIK**.
 - Jangan memvonis atlet gagal hanya karena drift detak jantung akibat cuaca panas (*no IHSG mindset*).
+- **Rule D2 XOR & Deteksi Tes CP**: Verifikasi bahwa sesi hard intervals tidak ditumpuk dengan strides/sprints pada hari yang sama; apabila aktivitas merupakan tes 3'/12' atau Balke/Cooper TT, tawarkan kalibrasi ulang via `calculate_cp_3_12` / `/kalibrasi-atlet`.
 
 ---
 
@@ -67,7 +69,7 @@ Sajikan hasil analisis pasca-lari dalam Bahasa Indonesia dengan format berikut:
 # 🏃 Laporan Evaluasi Sesi Lari Atlet
 **Nama Aktivitas**: [Nama Aktivitas di Intervals.icu]
 **Hari/Tanggal**: [Nama Hari, DD Bulan YYYY] | **ID Sesi**: [Activity ID]
-**Alas Kaki**: [Daily Cushion / Fast Trainer / Super Shoe / Recovery]
+**Alas Kaki**: [Nama Sepatu dari `get_activity_details` / `get_gear_list`]
 
 ---
 
@@ -80,7 +82,7 @@ Sajikan hasil analisis pasca-lari dalam Bahasa Indonesia dengan format berikut:
 | **Rerata Daya (Watts)** | [XXX W] ([XX.X]% CP) | [Target Watts] | [🟢 Presisi / 🟡 Terlalu Tinggi] |
 | **Daya Tertimbang (NP)** | [XXX W] | — | Indeks variabilitas daya |
 | **Rerata Detak Jantung** | [XXX bpm] | [Plafon HR] | [Aman di Bawah Ambang / Drift] |
-| **Max Detak Jantung** | [XXX bpm] | < AnT | [0 detik di zona anaerobik] |
+| **Max Detak Jantung** | [XXX bpm] | < [LTHR] bpm (AnT) | [0 detik di zona anaerobik] |
 | **Beban Sesi (TSS/Load)** | [XX Load] | [Plafon TSS] | [Sesuai Kategori Palladino] |
 | **VO2 Max Sub-Integer** | **[XX.XX] ml/kg/min** | FIT Msg 140 | [Presisi desimal Garmin Connect] |
 
@@ -107,8 +109,8 @@ Sajikan hasil analisis pasca-lari dalam Bahasa Indonesia dengan format berikut:
 ### 4. Evaluasi Khusus Repetisi (Jika Sesi Kualitas / Sub-Threshold)
 | Repetisi | Durasi Kerja | Rerata Daya | Rerata HR | Pace | Evaluasi Copeland |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Rep 1** | [X mnt] | [XXX W] | [XXX bpm] | [X:XX /km] | [Presisi di Koridor % CP] |
-| **Rep 2** | [X mnt] | [XXX W] | [XXX bpm] | [X:XX /km] | [Presisi di Koridor % CP] |
+| **Rep 1** | [X mnt] | [XXX W] | [XXX bpm] | [X:XX /km] | [Presisi di 85–95% CP ([Min–Max] W)] |
+| **Rep 2** | [X mnt] | [XXX W] | [XXX bpm] | [X:XX /km] | [Presisi di 85–95% CP ([Min–Max] W)] |
 | ... | ... | ... | ... | ... | ... |
 *Kepatuhan Jeda Istirahat*: [Rata-rata rest XX detik — patuh target Copeland (Card A: 30–60s, Card B: 60–90s, Card C: 90–120s jalan santai)].
 

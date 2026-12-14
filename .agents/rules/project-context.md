@@ -1,8 +1,8 @@
 # Context Memory — intervals-icu-mcp
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-14_
 
 ## Project Overview
-Server **Model Context Protocol (MCP)** resmi untuk Intervals.icu API sekaligus sistem **AI Running Coach Intelligence** berbasis **Dual-Engine Ecosystem** (Intervals.icu + Garmin Connect). Server ini mengekspos **40 MCP tools** ke AI client (Claude Desktop, Antigravity, Cursor, VS Code Cline/Roo-Code) untuk membaca telemetri aktivitas real-time, mengevaluasi beban latihan kronis dan berkelanjutan (CTL/ATL/TSB/ACWR/Ramp Rate), menghitung matriks Norwegian Singles (NSA) Copeland, mendiagnosis defisiensi aerobik (ADS) via Hadd & Horwill, memetakan zona detak jantung absolut Hadd, memprediksi waktu race & tapering 10–14 hari, menghitung kebutuhan fueling gel energi, serta mempublikasikan sesi latihan terstruktur langsung ke kalender Intervals.icu via Teks DSL.
+Server **Model Context Protocol (MCP)** resmi untuk Intervals.icu API sekaligus sistem **AI Running Coach Intelligence** berbasis **Dual-Engine Ecosystem** (Intervals.icu + Garmin Connect). Server ini mengekspos **41 MCP tools** ke AI client (Claude Desktop, Antigravity, Cursor, VS Code Cline/Roo-Code) untuk membaca telemetri aktivitas real-time, mengevaluasi beban latihan kronis dan berkelanjutan (CTL/ATL/TSB/ACWR/Ramp Rate), menghitung matriks Norwegian Singles (NSA) Copeland, menyelesaikan model Critical Power 3/12 & klasifikasi Level GAGAL v3, mendiagnosis defisiensi aerobik (ADS) via Hadd & Horwill, memetakan zona detak jantung absolut Hadd, memprediksi waktu race & tapering 10–14 hari, menghitung kebutuhan fueling gel energi, serta mempublikasikan sesi latihan terstruktur langsung ke kalender Intervals.icu via Teks DSL.
 
 ## Tech Stack
 | Category | Library / Tool | Version | Notes |
@@ -66,10 +66,10 @@ intervals-icu-mcp/
 │       ├── running-anatomy/      # 8 kelompok otot utama lari & biomekanika kinetik
 │       └── steve-magness/        # NSA deep dive, LT2 lactate threshold, base building, long run & strength
 ├── src/                          # TypeScript source code
-│   ├── tools/                    # 10 domain tool handler modules (40 tools total)
+│   ├── tools/                    # 10 domain tool handler modules (41 tools total)
 │   │   ├── activities.ts         # 6 tools: get_activities, get_activity_*, add_activity_message
 │   │   ├── athlete.ts            # 2 tools: get_athlete_profile, get_training_zones
-│   │   ├── calculator.ts         # 3 tools: calculate_vdot, calculate_pace_zones, calculate_nsa_matrix
+│   │   ├── calculator.ts         # 4 tools: calculate_vdot, calculate_pace_zones, calculate_nsa_matrix, calculate_cp_3_12
 │   │   ├── customItems.ts        # 5 tools: CRUD custom items (charts, fields, zones)
 │   │   ├── events.ts             # 9 tools: calendar events, planned workouts, library, DSL builder, weekly plan
 │   │   ├── gear.ts               # 1 tool: get_gear_list (cache 30m)
@@ -80,8 +80,9 @@ intervals-icu-mcp/
 │   │   ├── powerCurves.ts        # 1 tool: get_athlete_power_curves (cache 60m)
 │   │   ├── test-harness.ts       # Helper test MCP in-memory (eksklusi dari build dist/)
 │   │   └── wellness.ts           # 2 tools: get_wellness_data, get_fitness_chart
-│   ├── utils/                    # 15 pure function modules
+│   ├── utils/                    # 16 pure function modules
 │   │   ├── cache.ts              # InMemoryCache LRU + TTL & batas kapasitas
+│   │   ├── cp.ts                 # 3/12 CP solver, 12' target predictor, 90d validity & GAGAL v3 classifier
 │   │   ├── date.ts               # Date range helper & kalender YYYY-MM-DD strict
 │   │   ├── drift.ts              # Efficiency Factor (EF) & Aerobic Decoupling math (with dropout filter)
 │   │   ├── dsl.ts                # Intervals Text DSL syntax validator
@@ -108,7 +109,7 @@ intervals-icu-mcp/
 └── vitest.config.ts              # Konfigurasi Vitest runner
 ```
 
-## Complete MCP Tools Directory (40 Tools)
+## Complete MCP Tools Directory (41 Tools)
 | Domain | Tool Name | Description |
 |---|---|---|
 | **Activities** | `get_activities` | Ambil daftar aktivitas latihan dalam rentang tanggal |
@@ -122,6 +123,7 @@ intervals-icu-mcp/
 | **Calculator** | `calculate_vdot` | Hitung nilai Jack Daniels VDOT dari race time/jarak |
 | | `calculate_pace_zones` | Hitung 5 zona pace (Easy, Marathon, Threshold, Interval, Repetition) |
 | | `calculate_nsa_matrix` | Hitung matriks kecepatan & daya interval Norwegian Singles Copeland |
+| | `calculate_cp_3_12` | Hitung CP/W' tes 3/12, prediksi target 12', audit 90 hari, & Level GAGAL v3 (0–6) |
 | **Calendar & Events** | `get_events` | Ambil kalender latihan (planned & completed workouts) |
 | | `get_event_by_id` | Ambil detail satu planned event berdasarkan ID |
 | | `delete_event` | Hapus event/workout dari kalender |

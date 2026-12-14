@@ -1,11 +1,11 @@
 ---
 name: panduan-kekuatan
-description: Panduan sesi latihan kekuatan fungsional pelari (22–25 menit) — protokol stabilitas tulang belakang (McGill Big 3), penguatan rantai kinetik (Soleus, Quads, Hamstring, Hip Flexor), dan micro-dosing pra-lari harian.
+description: Panduan sesi latihan kekuatan fungsional pelari (22–25 menit) — protokol perlindungan tulang belakang flat lumbar (McGill Big 3), penguatan rantai kinetik (Soleus, Quads, Hamstring, Hip Flexor), dan micro-dosing pra-lari harian.
 ---
 
 # /panduan-kekuatan — Panduan Latihan Kekuatan & Perlindungan Struktur
 
-Skill ini memandu pelaksanaan **latihan kekuatan fungsional pelari (*Running-Specific Strength Training*)**. Menggabungkan sains adaptasi neuromuskular Steve Magness, protokol stabilitas tulang belakang Dr. Stuart McGill (**McGill Big 3**), serta pemetaan 8 kelompok otot utama dari *Running Anatomy*.
+Skill ini memandu pelaksanaan **latihan kekuatan fungsional pelari (*Running-Specific Strength Training*)**. Menggabungkan sains adaptasi neuromuskular Steve Magness, protokol perlindungan tulang belakang *flat lumbar (reduced lordosis)* Dr. Stuart McGill (**McGill Big 3**), serta pemetaan 8 kelompok otot utama dari *Running Anatomy*.
 
 ---
 
@@ -28,7 +28,7 @@ Sesi ini dirancang dalam 4 blok gerakan fungsional tanpa alat mahal (cukup *resi
 2. **90/90 Hip Mobility Flow**: 2 set $\times$ 60 detik rotasi panggul (memperbaiki mobilitas rotasi internal/eksternal panggul).
 
 #### Blok 2: Stabilitas Tulang Belakang — McGill Big 3 (7 Menit)
-*Fokus Proteksi Tulang Belakang: Menghindari beban kompresi & rotasi berlebih pada pinggang (bebas fleksi berulang). DILARANG sit-up, crunches, atau Russian twist berbeban kompresi tinggi!*
+*Untuk pelari dengan riwayat LBP / flat lumbar (reduced lordosis): DILARANG sit-up, crunches, atau Russian twist berbeban kompresi tinggi!*
 1. **McGill Modified Curl-Up**: 3 set $\times$ penahanan 8–10 detik per sisi (satu lutut ditekuk, tangan menyangga kurva lumbar, kepala terangkat 2–3 cm tanpa melengkungkan leher).
 2. **Side Plank (Quadratus Lumborum & Glute Med)**: 3 set $\times$ penahanan 15–20 detik per sisi (menahan panggul tetap sejajar lurus).
 3. **Bird-Dog (Erector Spinae & Kontrol Anti-Rotasi)**: 3 set $\times$ 8–10 repetisi per sisi dengan jeda henti 3 detik di puncak (kaki dan lengan berlawanan lurus tanpa memutar panggul).
@@ -60,8 +60,8 @@ Sajikan panduan latihan kekuatan dalam Bahasa Indonesia dengan mengambil berat b
 
 ```markdown
 # 🏋️ Panduan Latihan Kekuatan & Stabilitas Tulang Belakang
-**Atlet**: [Nama Atlet] (Bobot: [XX] kg | Fokus: Core Anti-Rotasi & Soleus/Rantai Kinetik Armor)
-**Prinsip Utama**: *"Hard Days Hard, Easy Days Easy"* (Eksekusi: Sesi Sore Pasca Sub-Threshold)
+**Atlet**: [Nama Atlet dari `get_athlete_profile`] (Bobot: [XX] kg dari MCP | Fokus: Stabilitas Lumbar & Soleus Armor)
+**Prinsip Utama**: *"Hard Days Hard, Easy Days Easy"* (Eksekusi: Selasa & Jumat Sore)
 
 ---
 
@@ -79,7 +79,7 @@ Sajikan panduan latihan kekuatan dalam Bahasa Indonesia dengan mengambil berat b
 | **McGill Curl-Up** | Rectus Abdominis | 3 set $\times$ 8–10 dtk | Bebas kompresi lumbar, leher relaks. |
 | **Side Plank** | QL & Glute Medius | 3 set $\times$ 15–20 dtk | Garis bahu, panggul, dan pergelangan kaki lurus. |
 | **Bird-Dog** | Erector Spinae / Core | 3 set $\times$ 8–10 rep | Tahan 3 detik di puncak, dilarang memutar pinggang. |
-| **Bent-Knee Calf Raise** | Soleus Muscle | 3 set $\times$ 15–20 rep | Lutut ditekuk $45^\circ$, tahan beban tubuh secara perlahan. |
+| **Bent-Knee Calf Raise** | Soleus Muscle | 3 set $\times$ 15–20 rep | Lutut ditekuk $45^\circ$, tahan beban tubuh ([XX] kg dari MCP) secara perlahan. |
 | **Single-Leg RDL** | Hamstring & Keseimbangan | 3 set $\times$ 8–10 rep | Engsel dari pinggul (*hip hinge*), punggung lurus. |
 | **Pogo Hops** | Tendon Achilles | 2 set $\times$ 20 dtk | Pantulan pegas pergelangan kaki, kontak tanah minimal. |
 
