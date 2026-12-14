@@ -1,6 +1,6 @@
 # Seri Pembinaan Lari Ilmiah & Manajemen Beban — Coach Faris Salman
 
-Dokumentasi komprehensif dari kumpulan tulisan (*threads*) berseri oleh **Coach Faris Salman (@faris.salman)** yang dipublikasikan pada April – Mei 2026. Koleksi ini memadukan fisiologi olahraga murni, *Norwegian Singles Approach* (Marius Bakken & Olav Aleksander Bu), model *running power* Steve Palladino, riset kelelahan Frandsen et al. (2025), serta metodologi periodisasi Joe Friel dan Jack Daniels.
+Dokumentasi komprehensif dari kumpulan tulisan (*threads*), panduan manual, dan diskusi ilmiah oleh **Coach Faris Salman (@far.is.run)** yang dipublikasikan pada April – Desember 2026. Koleksi ini memadukan fisiologi olahraga murni, *Norwegian Singles Approach* (Marius Bakken & Olav Aleksander Bu), model *running power* Steve Palladino, riset kelelahan Frandsen et al. (2025), serta metodologi periodisasi Joe Friel dan Jack Daniels.
 
 ---
 
@@ -14,6 +14,8 @@ Dokumentasi komprehensif dari kumpulan tulisan (*threads*) berseri oleh **Coach 
 | **04** | [**Training Block 4 Minggu Pola 3-1 & Layout**](./04-training-block-pola-3-1-dan-layout-jadwal-27-04-2026.md)<br/>*(27 April 2026)* | • Pola adaptasi klasik 3-1: M1 (0%), M2 (+5%), M3 (+8%), M4 (-10% Deload), M5 (Reset Baseline Baru).<br/>• Tata letak jadwal: jeda 2 hari easy/rest LR ke Workout.<br/>• 4 Red Flags pemicu deload adaptif. | Teori Adaptasi Superkompensasi Hans Selye. |
 | **05** | [**Backward Planning (Backcasting) Fase Lomba**](./05-backward-planning-backcasting-fase-04-05-2026.md)<br/>*(04 Mei 2026)* | • Perencanaan mundur: Hari H $\rightarrow$ Taper $\rightarrow$ Build $\rightarrow$ Base.<br/>• Menghitung sisa minggu untuk alokasi blok.<br/>• *"Punya base 50 km sebelum latihan spesifik"*. | Strategic Management Backcasting. |
 | **06** | [**Prioritas Lomba & Strategi Tapering (A/B/C)**](./06-prioritas-lomba-dan-strategi-tapering-abc-race-18-05-2026.md)<br/>*(18 Mei 2026)* | • Taksonomi A/B/C Race dan pasangannya A/B/C Taper.<br/>• Bahaya *"Letting ego disrupt periodization"*.<br/>• Target RPE saat finish (A: 9–10, B: 8–9, C: 6–7).<br/>• Pemanfaatan B/C race untuk tes dan simulasi fueling. | Joe Friel (*The Triathlete's / Runner's Training Bible*). |
+| **07** | [**Manual GAGAL v3 & Stratifikasi Level 0–6**](./07-manual-gagal-v3-dan-stratifikasi-level-10-11-2026.md)<br/>*(Nov – Des 2026)* | • Tabel klasifikasi Level 0–6 (W/kg Stryd, pace, PR, volume).<br/>• Sliding-scale LR cap (`Rule D4-W`), *When in Doubt, Choose Lower Level*, dan Level 1 FM Ban.<br/>• 5 Direktif Resmi AI Coach (Anti-Rubber-Stamp). | Panduan Resmi GAGAL v3 & Threads `@far.is.run`. |
+| **08** | [**Protokol Test CP 3/12 & Isolasi Brand Power**](./08-protokol-cp-test-3-12-dan-garmin-power-2026.md)<br/>*(Jul – Des 2026)* | • Jendela validitas tes/lomba **0–90 hari** (*Senin Deep Dive*).<br/>• Split 3'/12' & rumus prediksi target 12' dari 10s W/kg + 3'.<br/>• Garmin Wrist Power vs Stryd/Coros & larangan auto-detected FTP. | *Senin Deep Dive*, *PILAR Ep 5*, & `@far.is.run`. |
 
 ---
 
