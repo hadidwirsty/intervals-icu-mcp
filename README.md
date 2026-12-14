@@ -23,7 +23,7 @@ Empower your AI assistants (**Claude Desktop**, **Antigravity**, **Cursor**, **V
   - [VS Code (Cline / Roo-Code)](#4-vs-code-cline--roo-code)
 - [🤖 Unified AI Skills & Slash Commands Directory](#-unified-ai-skills--slash-commands-directory)
 - [💬 Example Chat Prompts](#-example-chat-prompts)
-- [🛠️ Full MCP Tools Reference (40 Tools)](#️-full-mcp-tools-reference-40-tools)
+- [🛠️ Full MCP Tools Reference (41 Tools)](#️-full-mcp-tools-reference-41-tools)
 - [🧪 Development & Testing](#-development--testing)
 - [📄 License](#-license)
 
@@ -195,9 +195,9 @@ Here are examples of how you can chat with your AI Running Coach:
 
 ---
 
-## 🛠️ Full MCP Tools Reference (40 Tools)
+## 🛠️ Full MCP Tools Reference (41 Tools)
 
-The server exposes **40 specialized tools** across 10 functional domains:
+The server exposes **41 specialized tools** across 10 functional domains:
 
 ### 🏃 1. Activities & Streams (6 tools)
 - `get_activities`: Fetch activities within a date range (`athleteId`, `startDate`, `endDate`, `limit`).
@@ -211,10 +211,11 @@ The server exposes **40 specialized tools** across 10 functional domains:
 - `get_athlete_profile`: Retrieve athlete profile (FTP/CP, LTHR, Max HR, weight, resting HR).
 - `get_training_zones`: Access power, heart rate, and pace training zone boundaries.
 
-### 🧮 3. Calculator & Matrix (3 tools)
+### 🧮 3. Calculator & Matrix (4 tools)
 - `calculate_vdot`: Compute Jack Daniels VDOT & VO₂max from race or time-trial results.
 - `calculate_pace_zones`: Compute 5 pace training zones (Easy, Marathon, Threshold, Interval, Repetition).
 - `calculate_nsa_matrix`: Generate Norwegian Singles Copeland interval matrix (Fast, Medium, Long) with target paces and power.
+- `calculate_cp_3_12`: Solve 2-point 3/12 Critical Power & W', predict Split Test 12' targets from 10s + 3', audit 0–90 day validity, and classify GAGAL v3 Levels (0–6) with Garmin vs. Stryd/Coros brand isolation.
 
 ### 🔬 4. Physiology & Endurance Intelligence (9 tools)
 - `predict_race_time`: Predict race finish time and pace (5K, 10K, HM, FM, or custom distance) from VDOT with CTL/TSB adjustments.
@@ -279,7 +280,7 @@ pnpm run build
 pnpm exec vitest
 ```
 
-The test suite covers HTTP client security hardening & auto-retry (HTTP 429 + `Retry-After`), true LRU TTL caching with payload limits, calendar date & schema validation, Jack Daniels VDOT math, Copeland interval matrix, John Hadd physiology & ADS diagnostics, race prediction, cardiac drift dropout filtering, recovery scoring, dynamic race fueling, weekly plan guardrails, workout DSL validation, and handler tests across all 10 MCP tool modules (40 tools).
+The test suite covers HTTP client security hardening & auto-retry (HTTP 429 + `Retry-After`), true LRU TTL caching with payload limits, calendar date & schema validation, Jack Daniels VDOT math, 3/12 Critical Power & GAGAL v3 classification, Copeland interval matrix, John Hadd physiology & ADS diagnostics, race prediction, cardiac drift dropout filtering, recovery scoring, dynamic race fueling, weekly plan guardrails, workout DSL validation, and handler tests across all 10 MCP tool modules (41 tools).
 
 ---
 

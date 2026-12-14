@@ -41,7 +41,7 @@ graph TD
 | [`/cek-kesiapan`](../.agents/skills/cek-kesiapan/SKILL.md) | **Setiap Pagi** | `/cek-kesiapan` *(otomatis)* | Garmin (Body Battery, HRV) + Intervals.icu (TSB, ACWR, Sleep) | Status Kesiapan (0–100% HIJAU/KUNING/MERAH), Rekomendasi Hari Ini, Deteksi 5 Red Flags |
 | [`/lapor-lari`](../.agents/skills/lapor-lari/SKILL.md) | **Pasca Lari** | `/lapor-lari` atau `/lapor-lari i12345` | Intervals.icu (Streams, Details, Intervals, Gear) | Telemetri Daya (% CP), Kepatuhan LT2 Copeland, Aerobic Decoupling EF (< 5%), Jeda Pasif |
 | [`/jadwal-minggu`](../.agents/skills/jadwal-minggu/SKILL.md) | **Hari Minggu** | `/jadwal-minggu` atau `/jadwal-minggu 2026-11-02` | Intervals.icu (History 42 hari, Planned Events, Athlete Profile) | Rolling Budget 42 Hari Faris/Palladino, Distribusi Norwegian Singles, Penerbitan DSL Kalender |
-| [`/kalibrasi-atlet`](../.agents/skills/kalibrasi-atlet/SKILL.md) | **Tiap 4–8 Pekan** | `/kalibrasi-atlet 5k 24:30` | Intervals.icu (VDOT, Zones) + Garmin Connect (Audit Z2/LTHR) | Angka VDOT Terkini, Matriks Copeland (Fast/Med/Long), Zona Hadd, Diagnosa Spektrum ADS |
+| [`/kalibrasi-atlet`](../.agents/skills/kalibrasi-atlet/SKILL.md) | **Tiap 4–8 Pekan** | `/kalibrasi-atlet 5k 24:30` | Intervals.icu (`calculate_cp_3_12`, VDOT, Zones) + Garmin Connect (Audit Z2/LTHR) | Audit 90 hari & Level GAGAL v3, Skor VDOT Terkini, Matriks Copeland (Fast/Med/Long), Zona Hadd, Diagnosa Spektrum ADS |
 | [`/panduan-kekuatan`](../.agents/skills/panduan-kekuatan/SKILL.md) | **2x Seminggu / Tiap Hari** | `/panduan-kekuatan` | Magness Neural Adaptation + McGill Big 3 + Running Anatomy | Checklist Sesi Penuh (22–25m) atau Aktivasi Micro-Dosing (3–5m) tanpa risiko kompresi spinal |
 | [`/strategi-lomba`](../.agents/skills/strategi-lomba/SKILL.md) | **1–4 Pekan Pra-Race** | `/strategi-lomba 10k 2026-11-15 A-Race` | Intervals.icu (Race Predictor, Taper Plan, Fueling Calculator) | Strategi Prioritas A/B/C Race, Protokol Tapering, Matriks Pacing Berbasis Daya (% CP), Jadwal Fueling Gel |
 
@@ -76,7 +76,7 @@ graph TD
 ### 4. `/kalibrasi-atlet` (Periodic Fitness Benchmark & Aerobic Audit)
 - **Kapan Digunakan**: Setiap 4–8 minggu sekali pasca atlet menyelesaikan tes lapangan (misal *Hadd 2400m test*, *5K/10K Time Trial*, atau perlombaan resmi).
 - **Cara Kerja**:
-  1. Menghitung VDOT Jack Daniels terbaru via `calculate_vdot` dan memperbarui zona kecepatan lari.
+  1. Mengaudit validitas tes/lomba 0–90 hari dan klasifikasi Level GAGAL v3 (dengan isolasi skala daya Garmin vs Stryd/Coros) via `calculate_cp_3_12`, lalu menghitung VDOT Jack Daniels terbaru via `calculate_vdot` dan zona pace lari.
   2. Menghasilkan matriks interval Copeland (*Fast*, *Medium*, *Long*) disetel 5–25 detik lebih lambat dari Threshold VDOT.
   3. Mendiagnosis integritas fondasi aerobik atlet melalui *Uphill Athlete 10% Rule* dan *Horwill's Rule* via `diagnose_aerobic_base` untuk mendeteksi *Aerobic Deficiency Syndrome (ADS)*.
   4. Menghitung zona absolut John Hadd via `calculate_hadd_zones` dan mengaudit keselarasan zona detak jantung Garmin Connect.
