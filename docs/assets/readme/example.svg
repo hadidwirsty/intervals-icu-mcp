@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Intervals.icu · Sample output">
+<rect width="1200" height="360" fill="#17142f"/>
+<text x="50" y="58" fill="#b4a3ff" font-family="Arial, sans-serif" font-weight="600" font-size="24">LOCAL DRAFT    /    01–07 JUN 2026</text>
+<text x="50" y="165" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="68">300 min</text>
+<text x="52" y="223" fill="#b4a3ff" font-family="Arial, sans-serif" font-weight="400" font-size="26">270 easy  /  30 sub-threshold</text>
+<text x="52" y="307" fill="#ffad68" font-family="Arial, sans-serif" font-weight="600" font-size="24">Calendar unchanged</text>
+<path d="M470 266V266.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M470 266V266.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="455" y="245.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">0</text>
+<text x="447" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Mon</text>
+<path d="M568 266V134.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M568 266V194.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="553" y="113.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">55</text>
+<text x="545" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Tue</text>
+<path d="M666 266V158.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M666 266V266.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="651" y="137.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">45</text>
+<text x="643" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Wed</text>
+<path d="M764 266V158.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M764 266V266.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="749" y="137.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">45</text>
+<text x="741" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Thu</text>
+<path d="M862 266V158.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M862 266V266.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="847" y="137.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">45</text>
+<text x="839" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Fri</text>
+<path d="M960 266V182.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M960 266V266.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="945" y="161.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">35</text>
+<text x="937" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Sat</text>
+<path d="M1058 266V86.0" fill="none" stroke="#b4a3ff" stroke-width="56" opacity="1"/>
+<path d="M1058 266V266.0" fill="none" stroke="#ffad68" stroke-width="56" opacity="1"/>
+<text x="1043" y="65.0" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="24">75</text>
+<text x="1035" y="311" fill="#f6faff" font-family="Arial, sans-serif" font-weight="600" font-size="23">Sun</text>
+</svg>
