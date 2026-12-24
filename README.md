@@ -35,38 +35,39 @@ The six-hour target is an input. This example returns **300 minutes** of running
 
 ## Explore the tools
 
-| Task | Example request | Implementation |
-|---|---|---|
-| Review a run | Show my last run’s laps and compare the work intervals. | [Activities](src/tools/activities.ts) |
-| Compare training load | Compare the last two weeks using recorded fitness data. | [Wellness](src/tools/wellness.ts) · [Load](src/tools/load.ts) |
-| Inspect pacing | Estimate pace zones from a recent time trial and show the inputs. | [Calculators](src/tools/calculator.ts) |
-| Check equipment | List my running shoes and their recorded distances. | [Gear](src/tools/gear.ts) |
-| Plan a week | Compare a draft with existing events without changing the calendar. | [Events](src/tools/events.ts) |
+- **Review a run** — Show my last run’s laps and compare the work intervals. [Activities](src/tools/activities.ts)
+- **Compare training load** — Compare the last two weeks using recorded fitness data. [Wellness](src/tools/wellness.ts) · [Load](src/tools/load.ts)
+- **Inspect pacing** — Estimate pace zones from a recent time trial and show the inputs. [Calculators](src/tools/calculator.ts)
+- **Check equipment** — List my running shoes and their recorded distances. [Gear](src/tools/gear.ts)
+- **Plan a week** — Compare a draft with existing events without changing the calendar. [Events](src/tools/events.ts)
 
 ## Read and write operations
 
 **33 tools read or compute. Eight can change account data.** Check the athlete, dates, item IDs, and proposed changes in the client before approving a write. Keep automatic approval off for these calls.
 
-| Effect | Tools |
-|---|---|
-| Post an activity comment | `add_activity_message` |
-| Create or update a calendar entry | `add_or_update_planned_workout`, `add_or_update_note` |
-| Publish a structured workout | `create_running_workout` |
-| Create or edit a custom item | `create_custom_item`, `update_custom_item` |
-| Delete an event or custom item | `delete_event`, `delete_custom_item` |
+- **Post an activity comment**<br>
+  `add_activity_message`
+- **Create or update a calendar entry**<br>
+  `add_or_update_planned_workout`, `add_or_update_note`
+- **Publish a structured workout**<br>
+  `create_running_workout`
+- **Create or edit a custom item**<br>
+  `create_custom_item`, `update_custom_item`
+- **Delete an event or custom item**<br>
+  `delete_event`, `delete_custom_item`
 
 Account requests require `INTERVALS_API_KEY` in the server environment. Keep credentials and athlete exports private. Review the data your MCP client shares with its model provider.
 
 ## Architecture
 
+A weekly draft stays local. Account queries and the eight write tools share the same HTTP client.
+
 ```mermaid
 flowchart TD
-  C["MCP client"] -->|stdio| R["Tool registration"]
+  C["MCP client"] <-->|stdio| R["Registered tools"]
+  R --> Q["Read or write"]
   R --> L["Local calculations and drafts"]
-  R --> Q["Account queries"]
-  R --> W["Eight write tools"]
   Q --> H["HTTP client"]
-  W --> H
   H --> A["Intervals.icu API"]
 ```
 
